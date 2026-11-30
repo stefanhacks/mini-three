@@ -52,7 +52,7 @@ Two features on the `cl-game-recipe-order` PR: the owner's favourite recipes and
 
 | # | Stage |
 |---|---|
-| 2a | The toggle's rule (which sections, which caption) as a pure function, with tests. The button on both layouts. |
+| 2a | The toggle's rule (which sections, which caption) as a pure function, with tests. The button on both layouts. Done. |
 | 2b | QA on the PR preview: desktop and phone sizes, logged in and out, with search open. |
 
 Each stage ends with `npm run check`, a push, and a pause for review on the PR preview. All in the main session.

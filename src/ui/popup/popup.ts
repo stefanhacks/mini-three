@@ -17,7 +17,7 @@ import { at, button, checkbox, clearChildren, iconSprite, label, piece, roundIco
 import { type DetailPane, NOTE_EDIT_MIN_HEIGHT, createDetailPane, noteEditMaxHeight, selectionKey } from "./detail";
 import { type Geometry, desktopGeometry, mobileGeometry, searchInset } from "./geometry";
 import type { NotesField } from "./notesField";
-import { buildRows } from "./rows";
+import { allCollapsed, buildRows, sectionIds, toggledAll } from "./rows";
 import { createScrollList } from "./scrollList";
 import type { SearchField } from "./searchField";
 import { createTabs } from "./tabs";
@@ -301,6 +301,19 @@ export const createPopup = (kit: ArtKit, store: Store, env: PopupEnv, carry?: Po
       store.set({ search: null });
     }
   }, g.searchButton.h);
+  // Collapse All, or Expand All once every section of the tab is collapsed. Inert while a search opens the sections.
+  // Desktop: a text button. Mobile: an icon button, minus or plus.
+  let shownSections: string[] = [];
+  const collapseAll = button(kit, "", g.collapseAll.w, () => {
+    const state = store.get();
+    if (searchQuery(state) === "" && shownSections.length > 0) {
+      store.set({ collapsed: toggledAll(state.collapsed, shownSections) });
+    }
+  }, g.collapseAll.h);
+  const collapseIcon = iconSprite(kit.icons.minus, g.collapseAll.w / 2, g.collapseAll.h / 2, PALETTE.text.header);
+  if (mobile) {
+    collapseAll.view.addChild(collapseIcon);
+  }
   // In the first row under the search field's slot (search is always open when nothing matches).
   const noMatches = label("No matches.", TEXT_STYLES.muted, g.list.x + (g.list.w - 17) / 2,
     g.search.y + searchInset(g.search) + g.rows.row / 2, 0.5);
@@ -310,7 +323,7 @@ export const createPopup = (kit: ArtKit, store: Store, env: PopupEnv, carry?: Po
   const under = new Container();
   const slider = new Container();
   under.addChild(at(list.view, g.list.x, g.list.y), noMatches, at(knownOnlyBox.view, g.knownOnly.x, g.knownOnly.y),
-    at(searchButton.view, g.searchButton.x, g.searchButton.y));
+    at(searchButton.view, g.searchButton.x, g.searchButton.y), at(collapseAll.view, g.collapseAll.x, g.collapseAll.y));
   if (mobile) {
     under.addChild(tabs.view, barTrack, barText);
     // A finger-sized target around the small box.
@@ -425,6 +438,12 @@ export const createPopup = (kit: ArtKit, store: Store, env: PopupEnv, carry?: Po
     renderedQuery = query;
     noMatches.visible = rows.length === 0 && query !== "";
     list.setSelected(selectionKey(state.selection));
+    shownSections = sectionIds(rows);
+    const expand = allCollapsed(state.collapsed, shownSections);
+    collapseAll.setCaption(mobile ? "" : expand ? "Expand All" : "Collapse All");
+    collapseIcon.texture = expand ? kit.icons.plus : kit.icons.minus;
+    collapseAll.setEnabled(query === "" && shownSections.length > 0);
+    collapseIcon.alpha = query === "" && shownSections.length > 0 ? 1 : 0.4;
   };
 
   /** The portrait, title, summary bar and Known only box of `profession`. */

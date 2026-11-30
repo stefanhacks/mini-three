@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Item, Profession, Recipe } from "../../data";
-import { buildRows } from "./rows";
+import { allCollapsed, buildRows, sectionIds, toggledAll } from "./rows";
 
 const recipe = (id: number, category: number, yellow: number, name: string, learn?: number): Recipe => ({
   id, name, profession: "herbalism", category, trivialLow: yellow, trivialHigh: yellow + 40,
@@ -137,5 +137,19 @@ describe("buildRows", () => {
         .every((row) => row.kind === "header"))
         .toBe(true);
     });
+  });
+});
+
+describe("collapse and expand all", () => {
+  it("collapses every shown section, then expands them, leaving other sections alone", () => {
+    const ids = sectionIds(buildRows(herbalism, new Set(["herbalism:gathered"]), sources, none));
+    expect(ids).toEqual(["herbalism:gathered", "herbalism:cat:1"]);
+    const start = new Set(["herbalism:gathered", "alchemy:cat:9"]);
+    expect(allCollapsed(start, ids)).toBe(false);
+    const collapsed = toggledAll(start, ids);
+    expect([...collapsed].sort()).toEqual(["alchemy:cat:9", "herbalism:cat:1", "herbalism:gathered"]);
+    expect(allCollapsed(collapsed, ids)).toBe(true);
+    expect([...toggledAll(collapsed, ids)]).toEqual(["alchemy:cat:9"]);
+    expect(allCollapsed(new Set(), [])).toBe(false);
   });
 });

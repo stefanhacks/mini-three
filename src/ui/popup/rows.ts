@@ -111,3 +111,21 @@ export const buildRows = (
   profession.categories.filter((category) => !isCamping(category)).forEach(categorySection);
   return rows;
 };
+
+/** The ids of the sections `rows` shows, collapsed or not: what Collapse All and Expand All act on. */
+export const sectionIds = (rows: ListRow[]): string[] => rows.flatMap((row) => row.kind === "header" ? [row.id] : []);
+
+/** Whether every one of the sections `ids` is collapsed (none when there are none). */
+export const allCollapsed = (collapsed: ReadonlySet<string>, ids: string[]): boolean =>
+  ids.length > 0 && ids.every((id) => collapsed.has(id));
+
+/**
+ * Collapse All, or Expand All once all of `ids` are collapsed. Other sections (other tabs', or ones hidden by a
+ * filter) keep their state.
+ */
+export const toggledAll = (collapsed: ReadonlySet<string>, ids: string[]): ReadonlySet<string> => {
+  const expand = allCollapsed(collapsed, ids);
+  const next = new Set(collapsed);
+  ids.forEach((id) => (expand ? next.delete(id) : next.add(id)));
+  return next;
+};
