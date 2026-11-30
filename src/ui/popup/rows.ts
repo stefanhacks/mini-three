@@ -49,12 +49,12 @@ export const normalize = (text: string): string => text.normalize("NFD").replace
 
 /**
  * Flattens a profession into list rows: its Camping category first, then its gatherables (one section), then the rest
- * of its recipes by category in the game's category order, each by the skill it is learnable at (recipes with no
- * known level by their yellow skill instead), then yellow skill, then name. Empty sections are skipped; collapsed
- * sections keep their header only. With `knownOnly`, recipes that are not known are left out (and so are sections left
- * empty). With a `query`, only entries whose name contains it stay (a recipe also when one of its reagents does, a
- * gatherable also when one of its zones does: "Mulgore" finds Peacebloom), and collapsed sections open up so every
- * match shows.
+ * of its recipes by category in the game's category order, each in the order the game's profession window shows them:
+ * grey skill, highest first, then the created item's level, highest first, then name. Empty sections are skipped;
+ * collapsed sections keep their header only. With `knownOnly`, recipes that are not known are left out (and so are
+ * sections left empty). With a `query`, only entries whose name contains it stay (a recipe also when one of its
+ * reagents does, a gatherable also when one of its zones does: "Mulgore" finds Peacebloom), and collapsed sections
+ * open up so every match shows.
  */
 export const buildRows = (
   profession: Profession, collapsed: ReadonlySet<string>, sources: RowSources, filter: RowFilter,
@@ -74,14 +74,15 @@ export const buildRows = (
     }
   };
 
+  // Recipes that create nothing have no item level to compare.
+  const itemLevel = (recipe: Recipe) => (recipe.item === undefined ? 0 : sources.itemOf(recipe.item).level);
   const byCategory = groupBy(sources.recipes, (recipe) => recipe.category);
   const categorySection = (category: Profession["categories"][number]) => {
     const list = (byCategory.get(category.id) ?? [])
       .filter((recipe) => !filter.knownOnly || filter.known.has(sources.recipeKey(recipe)))
       .filter((recipe) => !searching || matches(recipe.name)
         || recipe.reagents.some(({ item }) => matches(sources.itemOf(item).name)))
-      .sort((a, b) => (a.learn ?? a.trivialLow) - (b.learn ?? b.trivialLow) || a.trivialLow - b.trivialLow
-        || a.name.localeCompare(b.name));
+      .sort((a, b) => b.trivialHigh - a.trivialHigh || itemLevel(b) - itemLevel(a) || a.name.localeCompare(b.name));
     section(`${profession.key}:cat:${category.id}`, category.name,
       list.map((recipe): ListRow => {
         const key = sources.recipeKey(recipe);

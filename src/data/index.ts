@@ -59,6 +59,8 @@ export interface Item {
   name: string;
   // 0 poor, 1 common, 2 uncommon, 3 rare, 4 epic, 5 legendary.
   quality: number;
+  // Item level, 0 when the client has none. Breaks ties when ordering recipes the way the game does.
+  level: number;
   // Icon basename: https://wow.zamimg.com/images/wow/icons/large/<icon>.jpg. Null when unknown.
   icon: string | null;
   // One text per "Use:" effect, as the game's tooltip shows them (tokens resolved, for a max-level character):

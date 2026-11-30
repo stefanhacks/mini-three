@@ -19,7 +19,7 @@ const herbalism: Profession = {
 const names: Record<number, string> = { 2: "Tin Ore", 3: "Copper Ore" };
 const sources = {
   recipes: [recipe(10, 1, 50, "Smelt Tin"), recipe(11, 1, 1, "Smelt Copper")],
-  itemOf: (id: number): Item => ({ name: names[id] ?? "?", quality: 1, icon: null }),
+  itemOf: (id: number): Item => ({ name: names[id] ?? "?", quality: 1, level: 0, icon: null }),
   recipeKey: (r: Recipe) => `herbalism:${r.id}`,
   zonesOf: (id: number): string[] => (id === 3 ? ["Mulgore", "Dun Morogh"] : []),
 };
@@ -31,7 +31,7 @@ describe("buildRows", () => {
     const rows = buildRows(herbalism, new Set(), sources, none);
     expect(rows.map((row) => row.kind === "header" ? `# ${row.label}` : row.kind === "item"
       ? names[row.itemId] : row.recipe.name)).toEqual([
-      "# Gathered", "Copper Ore", "Tin Ore", "# Smelting", "Smelt Copper", "Smelt Tin",
+      "# Gathered", "Copper Ore", "Tin Ore", "# Smelting", "Smelt Tin", "Smelt Copper",
     ]);
   });
 
@@ -53,7 +53,7 @@ describe("buildRows", () => {
     const known = new Set(["herbalism:10"]);
     const all = buildRows(herbalism, new Set(), sources, { known, knownOnly: false });
     expect(all.filter((row) => row.kind === "recipe").map((row) => row.kind === "recipe" && row.known))
-      .toEqual([false, true]);
+      .toEqual([true, false]);
 
     const only = buildRows(herbalism, new Set(), sources, { known, knownOnly: true });
     expect(only.map((row) => row.kind === "header" ? `# ${row.label}` : row.kind === "item"
@@ -65,12 +65,16 @@ describe("buildRows", () => {
       .toEqual(["header", "item", "item"]);
   });
 
-  it("orders recipes by learnable level, those without one by yellow, then yellow, then name", () => {
-    const recipes = [recipe(1, 1, 60, "B", 40), recipe(2, 1, 55, "Unknown"), recipe(3, 1, 45, "A", 40),
-      recipe(4, 1, 20, "First", 1)];
-    expect(buildRows(herbalism, new Set(), { ...sources, recipes }, none)
+  it("orders recipes as the game does: grey skill, highest first, then item level, highest first, then name", () => {
+    const levels: Record<number, number> = { 100: 15, 101: 25 };
+    const making = (r: Recipe, item: number): Recipe => ({ ...r, item });
+    const recipes = [recipe(1, 1, 20, "Low"), making(recipe(2, 1, 60, "Bear Steak"), 100),
+      making(recipe(3, 1, 60, "Venison"), 101), recipe(4, 1, 60, "Acid"), recipe(5, 1, 60, "Dye", 1),
+      recipe(6, 1, 90, "High", 1)];
+    const itemOf = (id: number): Item => ({ ...sources.itemOf(id), level: levels[id] ?? 0 });
+    expect(buildRows(herbalism, new Set(), { ...sources, recipes, itemOf }, none)
       .flatMap((row) => row.kind === "recipe" ? [row.recipe.name] : []))
-      .toEqual(["First", "A", "B", "Unknown"]);
+      .toEqual(["High", "Venison", "Bear Steak", "Acid", "Dye", "Low"]);
   });
 
   describe("with a query", () => {
@@ -106,7 +110,7 @@ describe("buildRows", () => {
     it("shows matches in collapsed sections, and still applies known only", () => {
       const collapsed = new Set(["herbalism:gathered", "herbalism:cat:1"]);
       expect(labels(buildRows(herbalism, collapsed, withReagents, { ...none, query: "ore" })))
-        .toEqual(["# Gathered", "Copper Ore", "Tin Ore", "# Smelting", "Fundição Élfica", "Smelt Tin"]);
+        .toEqual(["# Gathered", "Copper Ore", "Tin Ore", "# Smelting", "Smelt Tin", "Fundição Élfica"]);
       const known = new Set(["herbalism:10"]);
       expect(labels(buildRows(herbalism, collapsed, withReagents, { known, knownOnly: true, query: "ore" })))
         .toEqual(["# Gathered", "Copper Ore", "Tin Ore", "# Smelting", "Smelt Tin"]);
