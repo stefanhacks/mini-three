@@ -18,6 +18,21 @@ export const DESKTOP_ROWS: RowMetrics = { header: 26, row: 20, gap: 6 };
 /** Mobile rows are finger-sized: 34 px targets instead of 20. */
 export const TOUCH_ROWS: RowMetrics = { header: 36, row: 34, gap: 8 };
 
+/** The list's scrollbar width, at its right edge. */
+export const LIST_SCROLLBAR = 17;
+/** How far rows sit from the list's left edge. */
+export const ROW_X = 4;
+/** A row's width in a list `width` wide: up to the scrollbar, with a gap before it. */
+export const listRowWidth = (width: number): number => width - LIST_SCROLLBAR - 9;
+/** The header art's height: it sits in its slot with 4 px to spare, as the gap above the first row. */
+export const headerArtHeight = (metrics: RowMetrics): number => metrics.header - 4;
+/**
+ * Where a section header's +/− is centred, from the list's left edge: in a header-tall square at the header's right
+ * end, so its right gap matches the top and bottom ones.
+ */
+export const headerToggleX = (width: number, metrics: RowMetrics): number =>
+  ROW_X + listRowWidth(width) - headerArtHeight(metrics) / 2;
+
 export const rowHeight = (row: ListRow, next: ListRow | undefined, metrics: RowMetrics): number => {
   if (row.kind === "header") {
     return metrics.header;

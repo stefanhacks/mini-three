@@ -38,15 +38,14 @@ Two features on the `cl-game-recipe-order` PR: the owner's favourite recipes and
 ### Decisions
 
 - **One toggle for the active tab.**
-  - It reads **Collapse All** while any of the tab's sections is open. A press collapses them all.
-  - Once all are collapsed, it reads **Expand All**. A press opens them all.
+  - It collapses them all while any of the tab's sections is open.
+  - Once all are collapsed, it opens them all.
   - Other tabs keep their own state.
   - The state is saved per browser, like single sections today (`collapsed`).
 - **Inert while searching.** Search opens every section that has matches, as single headers do now.
-- **Placement.**
-  - **Desktop:** a button at the bottom left, under the list. That mirrors Search at the bottom right, and the game's Create All.
-  - **Mobile:** an icon button (the existing `plus` and `minus` icons), on the controls row left of Search.
-  - On wide phones the summary bar shrinks to make room for it.
+- **Look and placement (revised by the owner).** A small chip in the section headers' art, with a gold − that turns into + once all sections are collapsed. It is 20 px, the size of the Known only checkbox. Dimmed while inert.
+  - **Desktop:** at the right end of the Known only row, above the headers' own −/+ column.
+  - **Mobile:** left of Search, with the same enlarged tap area as Known only. On wide phones the summary bar shrinks to make room for it.
 
 ### Stages
 
