@@ -66,6 +66,7 @@ export const fromSaved = (data: SavedData): AppState => ({
   collapsed: new Set(data.collapsed),
   detailOpen: false,
   known: new Set(),
+  favorites: new Set(),
   knownOnly: new Set(data.knownOnly),
   search: null,
   notes: {},

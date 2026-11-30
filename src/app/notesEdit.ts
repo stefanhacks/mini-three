@@ -1,12 +1,12 @@
 import { type EntryChange, applyChange, noteFromDraft } from "./entries";
 import type { AppState, Store } from "./store";
 
-type Shared = Pick<AppState, "notes" | "known">;
+type Shared = Pick<AppState, "notes" | "known" | "favorites">;
 
-/** The state's notes and Known flags with `change` applied. */
-export const withChange = ({ notes, known }: Shared, change: EntryChange): Shared => {
-  const next = applyChange({ notes, known: [...known] }, change);
-  return { notes: next.notes, known: new Set(next.known) };
+/** The state's notes, Known flags and favourites with `change` applied. */
+export const withChange = ({ notes, known, favorites }: Shared, change: EntryChange): Shared => {
+  const next = applyChange({ notes, known: [...known], favorites: [...favorites] }, change);
+  return { notes: next.notes, known: new Set(next.known), favorites: new Set(next.favorites) };
 };
 
 /** A change Save made, and the change that undoes it if the server refuses it. */
@@ -57,7 +57,7 @@ export const setKnownDraft = (store: Store, isKnown: boolean) => {
  * those changes for the server. A note saved as it was is not a change.
  */
 export const saveEdit = (store: Store): SavedChange[] => {
-  const { editing, notes, known } = store.get();
+  const { editing, notes, known, favorites } = store.get();
   if (!editing) {
     return [];
   }
@@ -69,7 +69,7 @@ export const saveEdit = (store: Store): SavedChange[] => {
     ...(editing.known !== undefined && editing.known !== known.has(key)
       ? [{ change: { key, known: editing.known }, undo: { key, known: !editing.known } }] : []),
   ];
-  const next = changes.reduce((shared, { change }) => withChange(shared, change), { notes, known });
+  const next = changes.reduce((shared, { change }) => withChange(shared, change), { notes, known, favorites });
   store.set({ ...next, editing: null, saveError: null });
   return changes;
 };

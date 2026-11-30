@@ -13,7 +13,7 @@ const KEY = "the owner's key";
  * The real notes API over an in-memory document. `down` makes every request fail like a dropped connection; `key`
  * is the edit key the server holds.
  */
-const server = (initial: SharedEntries = { notes: {}, known: [] }) => {
+const server = (initial: SharedEntries = { notes: {}, known: [], favorites: [] }) => {
   let entries = initial;
   let version = 1;
   const state = { down: false, key: KEY };
@@ -99,18 +99,18 @@ describe("owner session", () => {
   });
 
   it("sends a note and a Known flag, and shows what the server holds afterwards", async() => {
-    const { store, owner, remote } = setup({ notes: { "item:9": "from another device" }, known: [] });
+    const { store, owner, remote } = setup({ notes: { "item:9": "from another device" }, known: [], favorites: [] });
     await owner.login(KEY);
     await edit(store, owner, "alchemy:7", "buy vials", true);
     expect(remote.entries()).toEqual({
-      notes: { "item:9": "from another device", "alchemy:7": "buy vials" }, known: ["alchemy:7"],
+      notes: { "item:9": "from another device", "alchemy:7": "buy vials" }, known: ["alchemy:7"], favorites: [],
     });
     expect(store.get().notes).toEqual(remote.entries().notes);
     expect(store.get().saveError).toBeNull();
   });
 
   it("undoes a save the server never got, with a message, and stays logged in", async() => {
-    const { store, owner, remote } = setup({ notes: { "item:1": "old" }, known: [] });
+    const { store, owner, remote } = setup({ notes: { "item:1": "old" }, known: [], favorites: [] });
     await owner.login(KEY);
     remote.state.down = true;
     await edit(store, owner, "item:1", "new");
@@ -133,7 +133,7 @@ describe("owner session", () => {
   });
 
   it("goes back to the last scene the server took when background saves fail", async() => {
-    const { store, owner, remote } = setup({ notes: {}, known: [], background: "duskCoast" });
+    const { store, owner, remote } = setup({ notes: {}, known: [], favorites: [], background: "duskCoast" });
     await owner.login(KEY);
     await owner.setBackground("crystalCavern");
     remote.state.down = true;

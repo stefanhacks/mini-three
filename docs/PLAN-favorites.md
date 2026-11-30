@@ -1,6 +1,6 @@
 # Favorites and Collapse all
 
-Two features on the `cl-game-recipe-order` PR: the owner's favourite recipes and gatherables, listed above everything, and one control that collapses or expands every section of a tab. Status: **decisions answered by the owner, waiting for the go-ahead.**
+Two features on the `cl-game-recipe-order` PR: the owner's favourite recipes and gatherables, listed above everything, and one control that collapses or expands every section of a tab. Status: **approved, in progress.**
 
 ## Step 1: Favorites
 
@@ -29,7 +29,7 @@ Two features on the `cl-game-recipe-order` PR: the owner's favourite recipes and
 
 | # | Stage |
 |---|---|
-| 1a | Shared rules and function: `favorites` in the document, the `{ key, favorite }` change, tests. Store and loading read it. |
+| 1a | Shared rules and function: `favorites` in the document, the `{ key, favorite }` change, tests. Store and loading read it. Done. |
 | 1b | Detail pane: star toggle in edit mode, gold star in read mode. Saving and undo on failure. |
 | 1c | List: the Favorites section in `buildRows`, with tests. |
 

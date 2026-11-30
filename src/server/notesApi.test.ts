@@ -11,13 +11,13 @@ const memoryStore = (initial: SharedEntries | null = null, racers = 0) => {
   let pending = racers;
   const store: EntriesStore = {
     read: () => Promise.resolve({
-      entries: stored ?? { notes: {}, known: [] }, version: stored ? `v${version}` : null,
+      entries: stored ?? { notes: {}, known: [], favorites: [] }, version: stored ? `v${version}` : null,
     }),
     write: (entries, expected) => {
       if (pending > 0) {
         pending -= 1;
         version += 1;
-        const current = stored ?? { notes: {}, known: [] };
+        const current = stored ?? { notes: {}, known: [], favorites: [] };
         stored = { ...current, notes: { ...current.notes, [`item:${900 + pending}`]: "theirs" } };
       }
       const current = stored ? `v${version}` : null;
@@ -48,7 +48,7 @@ describe("notes API", () => {
     const response = await handleNotes(request("GET", "/api/notes"), store, KEY);
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("no-store");
-    expect(await response.json()).toEqual({ notes: {}, known: [], version: null });
+    expect(await response.json()).toEqual({ notes: {}, known: [], favorites: [], version: null });
   });
 
   it.each([
@@ -65,13 +65,22 @@ describe("notes API", () => {
   });
 
   it("saves, trims and removes notes, and sets and clears Known, one entry at a time", async() => {
-    const { store, entries } = memoryStore({ notes: { "item:2": "keep" }, known: ["cooking:5"] });
+    const { store, entries } = memoryStore({ notes: { "item:2": "keep" }, known: ["cooking:5"], favorites: [] });
     expect((await put(store, { key: "alchemy:7", note: "  buy vials \n" })).status).toBe(200);
     expect((await put(store, { key: "alchemy:7", known: true })).status).toBe(200);
     expect((await put(store, { key: "cooking:5", known: false })).status).toBe(200);
     const last = await put(store, { key: "item:2", note: "   " });
-    expect(entries()).toEqual({ notes: { "alchemy:7": "buy vials" }, known: ["alchemy:7"] });
+    expect(entries()).toEqual({ notes: { "alchemy:7": "buy vials" }, known: ["alchemy:7"], favorites: [] });
     expect(await last.json()).toEqual({ ...entries(), version: "v5" });
+  });
+
+  it("sets and clears favourites, on recipes and items alike", async() => {
+    const { store, entries } = memoryStore({ notes: {}, known: [], favorites: ["item:2"] });
+    expect((await put(store, { key: "alchemy:7", favorite: true })).status).toBe(200);
+    expect((await put(store, { key: "item:9", favorite: true })).status).toBe(200);
+    expect((await put(store, { key: "item:2", favorite: false })).status).toBe(200);
+    expect((await put(store, { key: "item:9", favorite: true })).status).toBe(200);
+    expect(entries()).toEqual({ notes: {}, known: [], favorites: ["alchemy:7", "item:9"] });
   });
 
   it.each([
@@ -83,6 +92,9 @@ describe("notes API", () => {
     ["an unknown profession", { key: "mining:7", note: "x" }],
     ["Known on an item", { key: "item:1", known: true }],
     ["a non-boolean Known", { key: "alchemy:7", known: "yes" }],
+    ["both known and favorite", { key: "alchemy:7", known: true, favorite: true }],
+    ["a non-boolean favorite", { key: "item:1", favorite: 1 }],
+    ["a favorite on a bad key", { key: "mining:7", favorite: true }],
     ["an unknown background", { background: "space" }],
     ["a background with a note", { background: "duskCoast", key: "item:1", note: "x" }],
   ])("refuses %s", async(_name, body) => {
@@ -92,13 +104,14 @@ describe("notes API", () => {
   });
 
   it("lets only the owner set the background, keeping the entries, and shows it to everyone", async() => {
-    const { store, entries } = memoryStore({ notes: { "item:2": "keep" }, known: [] });
+    const { store, entries } = memoryStore({ notes: { "item:2": "keep" }, known: [], favorites: [] });
     expect((await put(store, { background: "duskCoast" }, "wrong")).status).toBe(401);
     expect(entries()?.background).toBeUndefined();
     expect((await put(store, { background: "duskCoast" })).status).toBe(200);
     const response = await handleNotes(request("GET", "/api/notes"), store, KEY);
-    expect(await response.json()).toEqual({ notes: { "item:2": "keep" }, known: [], background: "duskCoast",
-      version: "v2" });
+    expect(await response.json()).toEqual({
+      notes: { "item:2": "keep" }, known: [], favorites: [], background: "duskCoast", version: "v2",
+    });
   });
 
   it("cuts a note to the length the app keeps", async() => {
@@ -108,13 +121,13 @@ describe("notes API", () => {
   });
 
   it("retries when another save lands first, keeping both", async() => {
-    const { store, entries } = memoryStore({ notes: {}, known: [] }, 2);
+    const { store, entries } = memoryStore({ notes: {}, known: [], favorites: [] }, 2);
     expect((await put(store, { key: "item:1", note: "mine" })).status).toBe(200);
     expect(entries()?.notes).toEqual({ "item:1": "mine", "item:900": "theirs", "item:901": "theirs" });
   });
 
   it("gives up with 409 when other saves keep landing first", async() => {
-    const { store } = memoryStore({ notes: {}, known: [] }, 3);
+    const { store } = memoryStore({ notes: {}, known: [], favorites: [] }, 3);
     expect((await put(store, { key: "item:1", note: "mine" })).status).toBe(409);
   });
 

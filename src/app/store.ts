@@ -12,6 +12,8 @@ export interface AppState {
   detailOpen: boolean;
   /** `recipeKey`s of the recipes the owner marked as known. From the server. */
   known: ReadonlySet<string>;
+  /** `recipeKey`s and `itemKey`s of the entries the owner marked as favourites. From the server. */
+  favorites: ReadonlySet<string>;
   /** Professions whose list shows only known recipes; each tab keeps its own Known only. Saved. */
   knownOnly: ReadonlySet<ProfessionKey>;
   /**
@@ -24,8 +26,8 @@ export interface AppState {
   /** The background scene the owner picked. From the server; the default until it arrives, and on failure. */
   background: BackgroundVariant;
   /**
-   * Whether `notes`, `known` and `background` arrived from the server yet: until then they are empty (the default
-   * scene), and on failure stay so.
+   * Whether `notes`, `known`, `favorites` and `background` arrived from the server yet: until then they are empty (the
+   * default scene), and on failure stay so.
    */
   shared: "loading" | "ready" | "failed";
   /** The owner is logged in: notes and Known can be edited. Transient. */

@@ -53,16 +53,20 @@ export const readChange = (body: unknown): SharedChange | string => {
     return isBackground(body.background) ? { background: body.background } : "not a background scene";
   }
   if (!isRecord(body) || typeof body.key !== "string") {
-    return "expected { key, note }, { key, known } or { background }";
+    return "expected { key, note }, { key, known }, { key, favorite } or { background }";
   }
   const { key } = body;
-  if (typeof body.note === "string" && body.known === undefined) {
+  const fields = [body.note, body.known, body.favorite].filter((field) => field !== undefined).length;
+  if (fields === 1 && typeof body.note === "string") {
     return isNoteKey(key) ? { key, note: noteFromDraft(body.note) } : `not a note key: ${key}`;
   }
-  if (typeof body.known === "boolean" && body.note === undefined) {
+  if (fields === 1 && typeof body.known === "boolean") {
     return isRecipeKey(key) ? { key, known: body.known } : `not a recipe key: ${key}`;
   }
-  return "expected exactly one of note (string) or known (boolean)";
+  if (fields === 1 && typeof body.favorite === "boolean") {
+    return isNoteKey(key) ? { key, favorite: body.favorite } : `not a recipe or item key: ${key}`;
+  }
+  return "expected exactly one of note (string), known (boolean) or favorite (boolean)";
 };
 
 const readBody = async(req: Request): Promise<unknown> => {
@@ -97,9 +101,9 @@ const save = async(req: Request, store: EntriesStore): Promise<Response> => {
 
 /**
  * The notes API.
- * - `GET /api/notes`: everyone. The shared notes, Known flags and background scene, and their version.
- * - `PUT /api/notes`: the owner only (`Authorization: Bearer <edit key>`). Applies one change (a note, a Known flag
- *   or the background), and answers with the entries after it.
+ * - `GET /api/notes`: everyone. The shared notes, Known flags, favourites and background scene, and their version.
+ * - `PUT /api/notes`: the owner only (`Authorization: Bearer <edit key>`). Applies one change (a note, a Known flag,
+ *   a favourite flag or the background), and answers with the entries after it.
  * - `GET /api/session`: 204 when the request carries the edit key, else 401. The app checks a key with it on login.
  *
  * `editKey` undefined (not configured) refuses every key.
