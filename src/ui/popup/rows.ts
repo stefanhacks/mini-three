@@ -39,6 +39,8 @@ interface RowFilter {
   knownOnly: boolean;
   /** What the search field holds. Blank (or left out) means no search. */
   query?: string;
+  /** Recipe and item keys the owner marked as favourites. Left out means none. */
+  favorites?: ReadonlySet<string>;
 }
 
 /** The category that leads every profession's list, above even its gatherables. */
@@ -48,7 +50,8 @@ const CAMPING = "Camping";
 export const normalize = (text: string): string => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 /**
- * Flattens a profession into list rows: its Camping category first, then its gatherables (one section), then the rest
+ * Flattens a profession into list rows: its favourites first (gatherables by name, then recipes in game order; each
+ * also stays in its own section), its Camping category, then its gatherables (one section), then the rest
  * of its recipes by category in the game's category order, each in the order the game's profession window shows them:
  * grey skill, highest first, then the created item's level, highest first, then name. Empty sections are skipped;
  * collapsed sections keep their header only. With `knownOnly`, recipes that are not known are left out (and so are
@@ -74,32 +77,37 @@ export const buildRows = (
     }
   };
 
+  const isShown = (recipe: Recipe) => (!filter.knownOnly || filter.known.has(sources.recipeKey(recipe)))
+    && (!searching || matches(recipe.name) || recipe.reagents.some(({ item }) => matches(sources.itemOf(item).name)));
   // Recipes that create nothing have no item level to compare.
   const itemLevel = (recipe: Recipe) => (recipe.item === undefined ? 0 : sources.itemOf(recipe.item).level);
+  /** The shown recipes as rows, in the game's order. */
+  const recipeRows = (recipes: Recipe[]): ListRow[] => recipes.filter(isShown)
+    .sort((a, b) => b.trivialHigh - a.trivialHigh || itemLevel(b) - itemLevel(a) || a.name.localeCompare(b.name))
+    .map((recipe): ListRow => {
+      const key = sources.recipeKey(recipe);
+      return { kind: "recipe", key, recipe, known: filter.known.has(key) };
+    });
+  /** The shown gatherables as rows, by name. */
+  const itemRows = (itemIds: number[]): ListRow[] => itemIds
+    .filter((itemId) => !searching || matches(sources.itemOf(itemId).name) || sources.zonesOf(itemId).some(matches))
+    .sort((a, b) => sources.itemOf(a).name.localeCompare(sources.itemOf(b).name))
+    .map((itemId): ListRow => ({ kind: "item", key: itemKey(itemId), itemId }));
+
+  const favorites = filter.favorites ?? new Set<string>();
+  section(`${profession.key}:favorites`, "Favorites", [
+    ...itemRows(profession.gatherables.filter((itemId) => favorites.has(itemKey(itemId)))),
+    ...recipeRows(sources.recipes.filter((recipe) => favorites.has(sources.recipeKey(recipe)))),
+  ]);
+
   const byCategory = groupBy(sources.recipes, (recipe) => recipe.category);
-  const categorySection = (category: Profession["categories"][number]) => {
-    const list = (byCategory.get(category.id) ?? [])
-      .filter((recipe) => !filter.knownOnly || filter.known.has(sources.recipeKey(recipe)))
-      .filter((recipe) => !searching || matches(recipe.name)
-        || recipe.reagents.some(({ item }) => matches(sources.itemOf(item).name)))
-      .sort((a, b) => b.trivialHigh - a.trivialHigh || itemLevel(b) - itemLevel(a) || a.name.localeCompare(b.name));
-    section(`${profession.key}:cat:${category.id}`, category.name,
-      list.map((recipe): ListRow => {
-        const key = sources.recipeKey(recipe);
-        return { kind: "recipe", key, recipe, known: filter.known.has(key) };
-      }));
-  };
+  const categorySection = (category: Profession["categories"][number]) => section(
+    `${profession.key}:cat:${category.id}`, category.name, recipeRows(byCategory.get(category.id) ?? []));
   // Camping is its own category id in each profession, so it is matched by name.
   const isCamping = (category: Profession["categories"][number]) => category.name === CAMPING;
 
   profession.categories.filter(isCamping).forEach(categorySection);
-
-  const gathered = profession.gatherables
-    .filter((itemId) => !searching || matches(sources.itemOf(itemId).name) || sources.zonesOf(itemId).some(matches))
-    .sort((a, b) => sources.itemOf(a).name.localeCompare(sources.itemOf(b).name))
-    .map((itemId): ListRow => ({ kind: "item", key: itemKey(itemId), itemId }));
-  section(`${profession.key}:gathered`, "Gathered", gathered);
-
+  section(`${profession.key}:gathered`, "Gathered", itemRows(profession.gatherables));
   profession.categories.filter((category) => !isCamping(category)).forEach(categorySection);
   return rows;
 };

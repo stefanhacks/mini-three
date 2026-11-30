@@ -419,7 +419,7 @@ export const createPopup = (kit: ArtKit, store: Store, env: PopupEnv, carry?: Po
   const renderList = (profession: Profession, recipes: Recipe[], state: AppState) => {
     const query = searchQuery(state);
     const rows = buildRows(profession, state.collapsed, { recipes, itemOf, recipeKey, zonesOf: locationsOf },
-      { known: state.known, knownOnly: state.knownOnly.has(profession.key), query });
+      { known: state.known, knownOnly: state.knownOnly.has(profession.key), query, favorites: state.favorites });
     list.setRows(rows, renderedProfession !== profession.key || renderedQuery !== query);
     renderedProfession = profession.key;
     renderedQuery = query;

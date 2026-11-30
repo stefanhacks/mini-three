@@ -31,7 +31,7 @@ Two features on the `cl-game-recipe-order` PR: the owner's favourite recipes and
 |---|---|
 | 1a | Shared rules and function: `favorites` in the document, the `{ key, favorite }` change, tests. Store and loading read it. Done. |
 | 1b | Detail pane: star toggle in edit mode, gold star in read mode. Saving and undo on failure. Done. |
-| 1c | List: the Favorites section in `buildRows`, with tests. |
+| 1c | List: the Favorites section in `buildRows`, with tests. Done. |
 
 ## Step 2: Collapse all / Expand all
 

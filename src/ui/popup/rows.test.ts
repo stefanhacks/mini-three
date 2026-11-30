@@ -77,6 +77,24 @@ describe("buildRows", () => {
       .toEqual(["High", "Venison", "Bear Steak", "Acid", "Dye", "Low"]);
   });
 
+  it("lists favourites first, gatherables then recipes, filtered and collapsed like any section", () => {
+    const show = (rows: ReturnType<typeof buildRows>) => rows.map((row) => row.kind === "header" ? `# ${row.label}`
+      : row.kind === "item" ? names[row.itemId] : row.recipe.name);
+    const favorites = new Set(["herbalism:11", "item:2", "item:99"]);
+    expect(show(buildRows(herbalism, new Set(), sources, { ...none, favorites }))).toEqual([
+      "# Favorites", "Tin Ore", "Smelt Copper", "# Gathered", "Copper Ore", "Tin Ore",
+      "# Smelting", "Smelt Tin", "Smelt Copper",
+    ]);
+    // Known only leaves the unknown recipe out of Favorites too; gatherables stay.
+    expect(show(buildRows(herbalism, new Set(), sources, { ...none, favorites, knownOnly: true })))
+      .toEqual(["# Favorites", "Tin Ore", "# Gathered", "Copper Ore", "Tin Ore"]);
+    expect(show(buildRows(herbalism, new Set(["herbalism:favorites"]), sources, { ...none, favorites })).slice(0, 2))
+      .toEqual(["# Favorites", "# Gathered"]);
+    expect(show(buildRows(herbalism, new Set(), sources, { ...none, favorites, query: "copper" }))).toEqual([
+      "# Favorites", "Smelt Copper", "# Gathered", "Copper Ore", "# Smelting", "Smelt Copper",
+    ]);
+  });
+
   describe("with a query", () => {
     const labels = (rows: ReturnType<typeof buildRows>) => rows.map((row) => row.kind === "header" ? `# ${row.label}`
       : row.kind === "item" ? names[row.itemId] : row.recipe.name);
