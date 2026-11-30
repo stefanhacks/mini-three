@@ -356,8 +356,9 @@ export const createDetailPane = (
     const item = itemOf(itemId);
     const gatherer = gathererOf(itemId);
     const subtitle = gatherer ? `Gathered with ${gatherer.name}` : "Reagent";
+    // Only gatherables have a star: a favourite reagent would have no tab's Favorites to show in.
     const underDivider = heading(item.icon, item.quality, item.name, qualityColor(item.quality), subtitle,
-      star(view.favorite, view.editHeight !== null));
+      gatherer ? star(view.favorite, view.editHeight !== null) : 0);
 
     const users = (recipesUsingItem.get(itemId) ?? []).slice()
       .sort((a, b) => a.profession.localeCompare(b.profession) || a.trivialLow - b.trivialLow);

@@ -10,7 +10,7 @@ Two features on the `cl-game-recipe-order` PR: the owner's favourite recipes and
   - The server document gains `favorites`: recipe and item keys (`<profession>:<spell id>`, `item:<id>`), once each.
   - Saves send one more change shape, `{ key, favorite }`. The function and the app check it with the same rules (`src/app/entries.ts`).
   - A document saved before this has no `favorites`, which reads as none. Nothing to migrate.
-- **Recipes and gatherables.** Herbs and fish can be favourites too (answered by the owner).
+- **Recipes and gatherables.** Herbs and fish can be favourites too (answered by the owner). Other items (reagents such as vials) have no star: no tab's Favorites would show them.
 - **Set in edit mode, like Known.**
   - While the owner edits an entry, a star toggle sits at the heading's top right, where the game shows its star. It always takes the far corner; on a recipe the Known checkbox sits left of it.
   - It changes the edit's draft. Save keeps it, Cancel drops it.
