@@ -1,28 +1,28 @@
 # Favorites and Collapse all
 
-Two features on the `cl-game-recipe-order` PR: the owner's favourite recipes, listed above everything, and one control that collapses or expands every section of a tab. Status: **draft, for review. No code until approved.**
+Two features on the `cl-game-recipe-order` PR: the owner's favourite recipes and gatherables, listed above everything, and one control that collapses or expands every section of a tab. Status: **decisions answered by the owner, waiting for the go-ahead.**
 
 ## Step 1: Favorites
 
 ### Decisions
 
 - **The owner's, shared with everyone, like Known.**
-  - The server document gains `favorites`: recipe keys, once each.
+  - The server document gains `favorites`: recipe and item keys (`<profession>:<spell id>`, `item:<id>`), once each.
   - Saves send one more change shape, `{ key, favorite }`. The function and the app check it with the same rules (`src/app/entries.ts`).
   - A document saved before this has no `favorites`, which reads as none. Nothing to migrate.
-- **Recipes only.** Gatherables (herbs, fish) can't be favourites.
+- **Recipes and gatherables.** Herbs and fish can be favourites too (answered by the owner).
 - **Set in edit mode, like Known.**
-  - While the owner edits an entry, a star toggle sits at the heading's top right, left of the Known checkbox. That is where the game shows its star.
+  - While the owner edits an entry, a star toggle sits at the heading's top right, where the game shows its star. On a recipe it sits left of the Known checkbox; an item has no Known, so the star takes the corner.
   - It changes the edit's draft. Save keeps it, Cancel drops it.
   - A favourite and a Known change made in one edit go to the server as two saves, as a note and Known do today.
-- **Read mode.** A favourite shows a gold star in that corner, for everyone. Other recipes show nothing there.
+- **Read mode.** A favourite shows a gold star in that corner, for everyone. Other entries show nothing there.
 - **The list.**
-  - Each tab gets a **Favorites** section above everything, Camping included. It holds that profession's favourite recipes.
-  - Each favourite also stays in its own category.
-  - Order inside Favorites: the game order from this PR (grey skill, item level, name).
+  - Each tab gets a **Favorites** section above everything, Camping included. It holds that profession's favourite gatherables and recipes.
+  - Each favourite also stays in its own section (Gathered or its category).
+  - Order inside Favorites follows the list below it: gatherables first, by name, then recipes in the game order from this PR (grey skill, item level, name).
   - The section obeys Known only and the search like any other.
   - It collapses like any other (`<profession>:favorites`), and is hidden when empty.
-  - Selecting a recipe highlights both of its rows.
+  - Selecting an entry highlights both of its rows.
 - **Rows stay unmarked.** No star in the list, as in the game.
 
 ### Stages
