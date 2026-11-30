@@ -35,10 +35,10 @@ export interface AppState {
   /** Why the last save of `key` failed (it was undone), until the next save or edit. Transient. */
   saveError: { key: string; message: string } | null;
   /**
-   * The entry being edited: its unsaved note text and, for recipes, its unsaved known flag (absent for items).
-   * Transient: never saved, and cleared when the entry is left.
+   * The entry being edited: its unsaved note text, its unsaved favourite flag and, for recipes, its unsaved known flag
+   * (absent for items). Transient: never saved, and cleared when the entry is left.
    */
-  editing: { key: string; draft: string; known?: boolean } | null;
+  editing: { key: string; draft: string; favorite: boolean; known?: boolean } | null;
 }
 
 export interface Store {

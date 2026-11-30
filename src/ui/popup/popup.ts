@@ -1,5 +1,5 @@
 import { Container, Graphics, Rectangle, type Ticker } from "pixi.js";
-import { cancelEdit, setKnownDraft, startEdit } from "../../app/notesEdit";
+import { cancelEdit, setFavoriteDraft, setKnownDraft, startEdit } from "../../app/notesEdit";
 import type { Owner } from "../../app/owner";
 import type { AppState, Store } from "../../app/store";
 import { toggled } from "../../collections";
@@ -269,6 +269,7 @@ export const createPopup = (kit: ArtKit, store: Store, env: PopupEnv, carry?: Po
   const detail = createDetailPane(kit, g.detail.w, g.detail.h, ticker, {
     onSelectItem: (itemId) => select({ kind: "item", itemId }),
     onToggleKnown: (_recipe, isKnown) => setKnownDraft(store, isKnown),
+    onToggleFavorite: (isFavorite) => setFavoriteDraft(store, isFavorite),
     onEditNote: () => {
       const { selection, detailOpen } = store.get();
       const key = selectionKey(selection);
@@ -384,13 +385,15 @@ export const createPopup = (kit: ArtKit, store: Store, env: PopupEnv, carry?: Po
   /** Rebuilds the detail pane from the store: the entry, its saved note, and the textarea's room while editing. */
   const showDetail = () => {
     const state = store.get();
-    const { selection, known, notes, shared, canEdit } = state;
+    const { selection, known, favorites, notes, shared, canEdit } = state;
     const key = selectionKey(selection);
     const editing = shownEdit(state);
     detail.show(selection, {
       // While editing, the checkbox shows the draft's known flag; otherwise the saved one.
       known: editing?.known !== undefined ? editing.known
         : selection?.kind === "recipe" && known.has(recipeKey(selection.recipe)),
+      // Likewise the star.
+      favorite: editing ? editing.favorite : key !== null && favorites.has(key),
       note: key ? notes[key] ?? "" : "",
       notes: shared,
       canEdit,

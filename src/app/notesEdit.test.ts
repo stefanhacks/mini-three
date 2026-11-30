@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { MAX_NOTE_LENGTH, noteFromDraft } from "./entries";
-import { cancelEdit, editStillValid, saveEdit, setDraft, setKnownDraft, startEdit } from "./notesEdit";
+import {
+  cancelEdit, editStillValid, saveEdit, setDraft, setFavoriteDraft, setKnownDraft, startEdit,
+} from "./notesEdit";
 import { createStore } from "./store";
 import { emptySaved, fromSaved } from "./storage";
 
@@ -28,7 +30,7 @@ describe("notes editing", () => {
 
   it("keeps an edit only while its entry is open in the list", () => {
     const base = { ...fromSaved(emptySaved()), detailOpen: true, canEdit: true,
-      editing: { key: "item:1", draft: "x" } };
+      editing: { key: "item:1", draft: "x", favorite: false } };
     expect(editStillValid(base, "item:1")).toBe(true);
     expect(editStillValid(base, "item:2")).toBe(false);
     expect(editStillValid(base, null)).toBe(false);
@@ -55,5 +57,23 @@ describe("notes editing", () => {
     saveEdit(store);
     expect(store.get().known.has("alchemy:7837")).toBe(true);
     expect(store.get().editing).toBeNull();
+  });
+
+  it("saves a favourite flag on items and recipes, undone by its opposite, and drops it on Cancel", () => {
+    const store = createStore({ ...fromSaved(emptySaved()), canEdit: true, favorites: new Set(["alchemy:7"]) });
+    startEdit(store, "item:2", false);
+    setFavoriteDraft(store, true);
+    cancelEdit(store);
+    expect([...store.get().favorites]).toEqual(["alchemy:7"]);
+    startEdit(store, "item:2", false);
+    setFavoriteDraft(store, true);
+    expect(saveEdit(store)).toEqual([
+      { change: { key: "item:2", favorite: true }, undo: { key: "item:2", favorite: false } },
+    ]);
+    startEdit(store, "alchemy:7", true);
+    expect(store.get().editing?.favorite).toBe(true);
+    setFavoriteDraft(store, false);
+    saveEdit(store);
+    expect([...store.get().favorites]).toEqual(["item:2"]);
   });
 });

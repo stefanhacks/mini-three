@@ -12,7 +12,7 @@ Two features on the `cl-game-recipe-order` PR: the owner's favourite recipes and
   - A document saved before this has no `favorites`, which reads as none. Nothing to migrate.
 - **Recipes and gatherables.** Herbs and fish can be favourites too (answered by the owner).
 - **Set in edit mode, like Known.**
-  - While the owner edits an entry, a star toggle sits at the heading's top right, where the game shows its star. On a recipe it sits left of the Known checkbox; an item has no Known, so the star takes the corner.
+  - While the owner edits an entry, a star toggle sits at the heading's top right, where the game shows its star. It always takes the far corner; on a recipe the Known checkbox sits left of it.
   - It changes the edit's draft. Save keeps it, Cancel drops it.
   - A favourite and a Known change made in one edit go to the server as two saves, as a note and Known do today.
 - **Read mode.** A favourite shows a gold star in that corner, for everyone. Other entries show nothing there.
@@ -30,7 +30,7 @@ Two features on the `cl-game-recipe-order` PR: the owner's favourite recipes and
 | # | Stage |
 |---|---|
 | 1a | Shared rules and function: `favorites` in the document, the `{ key, favorite }` change, tests. Store and loading read it. Done. |
-| 1b | Detail pane: star toggle in edit mode, gold star in read mode. Saving and undo on failure. |
+| 1b | Detail pane: star toggle in edit mode, gold star in read mode. Saving and undo on failure. Done. |
 | 1c | List: the Favorites section in `buildRows`, with tests. |
 
 ## Step 2: Collapse all / Expand all
