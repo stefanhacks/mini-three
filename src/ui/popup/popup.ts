@@ -1,5 +1,5 @@
 import { Container, Graphics, Rectangle, type Ticker } from "pixi.js";
-import { cancelEdit, setKnownDraft, startEdit } from "../../app/notesEdit";
+import { cancelEdit, setFavoriteDraft, setKnownDraft, startEdit } from "../../app/notesEdit";
 import type { Owner } from "../../app/owner";
 import type { AppState, Store } from "../../app/store";
 import { toggled } from "../../collections";
@@ -17,7 +17,7 @@ import { at, button, checkbox, clearChildren, iconSprite, label, piece, roundIco
 import { type DetailPane, NOTE_EDIT_MIN_HEIGHT, createDetailPane, noteEditMaxHeight, selectionKey } from "./detail";
 import { type Geometry, desktopGeometry, mobileGeometry, searchInset } from "./geometry";
 import type { NotesField } from "./notesField";
-import { buildRows } from "./rows";
+import { allCollapsed, buildRows, sectionIds, toggledAll } from "./rows";
 import { createScrollList } from "./scrollList";
 import type { SearchField } from "./searchField";
 import { createTabs } from "./tabs";
@@ -269,6 +269,7 @@ export const createPopup = (kit: ArtKit, store: Store, env: PopupEnv, carry?: Po
   const detail = createDetailPane(kit, g.detail.w, g.detail.h, ticker, {
     onSelectItem: (itemId) => select({ kind: "item", itemId }),
     onToggleKnown: (_recipe, isKnown) => setKnownDraft(store, isKnown),
+    onToggleFavorite: (isFavorite) => setFavoriteDraft(store, isFavorite),
     onEditNote: () => {
       const { selection, detailOpen } = store.get();
       const key = selectionKey(selection);
@@ -300,6 +301,26 @@ export const createPopup = (kit: ArtKit, store: Store, env: PopupEnv, carry?: Po
       store.set({ search: null });
     }
   }, g.searchButton.h);
+  // Collapse All (−), or Expand All (+) once every section of the tab is collapsed: a chip in the section headers' art,
+  // the size of the Known only box. Dimmed and inert while a search opens the sections, or with no sections.
+  let shownSections: string[] = [];
+  let collapseEnabled = true;
+  const collapseAll = new Container();
+  const collapseHover = piece(kit, "headerHover", g.collapseAll.w, g.collapseAll.h);
+  collapseHover.visible = false;
+  const collapseIcon = iconSprite(kit.icons.minus, g.collapseAll.w / 2, g.collapseAll.h / 2, PALETTE.text.header);
+  collapseAll.addChild(piece(kit, "header", g.collapseAll.w, g.collapseAll.h), collapseHover, collapseIcon);
+  tappable(collapseAll, () => {
+    if (collapseEnabled) {
+      store.set({ collapsed: toggledAll(store.get().collapsed, shownSections) });
+    }
+  });
+  collapseAll.on("pointerover", () => {
+    collapseHover.visible = collapseEnabled;
+  });
+  collapseAll.on("pointerout", () => {
+    collapseHover.visible = false;
+  });
   // In the first row under the search field's slot (search is always open when nothing matches).
   const noMatches = label("No matches.", TEXT_STYLES.muted, g.list.x + (g.list.w - 17) / 2,
     g.search.y + searchInset(g.search) + g.rows.row / 2, 0.5);
@@ -309,11 +330,12 @@ export const createPopup = (kit: ArtKit, store: Store, env: PopupEnv, carry?: Po
   const under = new Container();
   const slider = new Container();
   under.addChild(at(list.view, g.list.x, g.list.y), noMatches, at(knownOnlyBox.view, g.knownOnly.x, g.knownOnly.y),
-    at(searchButton.view, g.searchButton.x, g.searchButton.y));
+    at(searchButton.view, g.searchButton.x, g.searchButton.y), at(collapseAll, g.collapseAll.x, g.collapseAll.y));
   if (mobile) {
     under.addChild(tabs.view, barTrack, barText);
     // A finger-sized target around the small box.
     knownOnlyBox.view.hitArea = new Rectangle(-8, -5, knownOnlyBox.view.width + 16, 30);
+    collapseAll.hitArea = new Rectangle(-8, -5, g.collapseAll.w + 16, 30);
     // The pane slides in from under the frame's right edge; the mask hides it outside the frame.
     slider.addChild(at(detail.view, g.detail.x, g.detail.y));
     const sliderMask = new Graphics().rect(5, FRAME_TITLE_HEIGHT, w - 10, h - FRAME_TITLE_HEIGHT - 5).fill(0xffffff);
@@ -384,13 +406,15 @@ export const createPopup = (kit: ArtKit, store: Store, env: PopupEnv, carry?: Po
   /** Rebuilds the detail pane from the store: the entry, its saved note, and the textarea's room while editing. */
   const showDetail = () => {
     const state = store.get();
-    const { selection, known, notes, shared, canEdit } = state;
+    const { selection, known, favorites, notes, shared, canEdit } = state;
     const key = selectionKey(selection);
     const editing = shownEdit(state);
     detail.show(selection, {
       // While editing, the checkbox shows the draft's known flag; otherwise the saved one.
       known: editing?.known !== undefined ? editing.known
         : selection?.kind === "recipe" && known.has(recipeKey(selection.recipe)),
+      // Likewise the star.
+      favorite: editing ? editing.favorite : key !== null && favorites.has(key),
       note: key ? notes[key] ?? "" : "",
       notes: shared,
       canEdit,
@@ -416,12 +440,20 @@ export const createPopup = (kit: ArtKit, store: Store, env: PopupEnv, carry?: Po
   const renderList = (profession: Profession, recipes: Recipe[], state: AppState) => {
     const query = searchQuery(state);
     const rows = buildRows(profession, state.collapsed, { recipes, itemOf, recipeKey, zonesOf: locationsOf },
-      { known: state.known, knownOnly: state.knownOnly.has(profession.key), query });
+      { known: state.known, knownOnly: state.knownOnly.has(profession.key), query, favorites: state.favorites });
     list.setRows(rows, renderedProfession !== profession.key || renderedQuery !== query);
     renderedProfession = profession.key;
     renderedQuery = query;
     noMatches.visible = rows.length === 0 && query !== "";
     list.setSelected(selectionKey(state.selection));
+    shownSections = sectionIds(rows);
+    collapseIcon.texture = allCollapsed(state.collapsed, shownSections) ? kit.icons.plus : kit.icons.minus;
+    collapseEnabled = query === "" && shownSections.length > 0;
+    collapseAll.alpha = collapseEnabled ? 1 : 0.4;
+    collapseAll.cursor = collapseEnabled ? "pointer" : "default";
+    if (!collapseEnabled) {
+      collapseHover.visible = false;
+    }
   };
 
   /** The portrait, title, summary bar and Known only box of `profession`. */

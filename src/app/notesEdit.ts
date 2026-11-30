@@ -1,12 +1,12 @@
 import { type EntryChange, applyChange, noteFromDraft } from "./entries";
 import type { AppState, Store } from "./store";
 
-type Shared = Pick<AppState, "notes" | "known">;
+type Shared = Pick<AppState, "notes" | "known" | "favorites">;
 
-/** The state's notes and Known flags with `change` applied. */
-export const withChange = ({ notes, known }: Shared, change: EntryChange): Shared => {
-  const next = applyChange({ notes, known: [...known] }, change);
-  return { notes: next.notes, known: new Set(next.known) };
+/** The state's notes, Known flags and favourites with `change` applied. */
+export const withChange = ({ notes, known, favorites }: Shared, change: EntryChange): Shared => {
+  const next = applyChange({ notes, known: [...known], favorites: [...favorites] }, change);
+  return { notes: next.notes, known: new Set(next.known), favorites: new Set(next.favorites) };
 };
 
 /** A change Save made, and the change that undoes it if the server refuses it. */
@@ -27,12 +27,14 @@ export const editStillValid = (state: AppState, selectedKey: string | null): boo
  * have one.
  */
 export const startEdit = (store: Store, key: string, isRecipe: boolean) => {
-  const { notes, known, canEdit } = store.get();
+  const { notes, known, favorites, canEdit } = store.get();
   if (!canEdit) {
     return;
   }
   store.set({
-    editing: { key, draft: notes[key] ?? "", ...(isRecipe ? { known: known.has(key) } : {}) },
+    editing: {
+      key, draft: notes[key] ?? "", favorite: favorites.has(key), ...(isRecipe ? { known: known.has(key) } : {}),
+    },
     saveError: null,
   });
 };
@@ -52,12 +54,20 @@ export const setKnownDraft = (store: Store, isKnown: boolean) => {
   }
 };
 
+/** The favourite star in edit mode: changes the draft only; Save keeps it, Cancel drops it. */
+export const setFavoriteDraft = (store: Store, isFavorite: boolean) => {
+  const { editing } = store.get();
+  if (editing) {
+    store.set({ editing: { ...editing, favorite: isFavorite } });
+  }
+};
+
 /**
- * Ends the edit, applying what it changed (the note, the Known flag, or both) to the state at once, and returns
- * those changes for the server. A note saved as it was is not a change.
+ * Ends the edit, applying what it changed (the note, the Known flag, the favourite flag, or several) to the state at
+ * once, and returns those changes for the server. A note saved as it was is not a change.
  */
 export const saveEdit = (store: Store): SavedChange[] => {
-  const { editing, notes, known } = store.get();
+  const { editing, notes, known, favorites } = store.get();
   if (!editing) {
     return [];
   }
@@ -68,8 +78,10 @@ export const saveEdit = (store: Store): SavedChange[] => {
     ...(note !== before ? [{ change: { key, note }, undo: { key, note: before } }] : []),
     ...(editing.known !== undefined && editing.known !== known.has(key)
       ? [{ change: { key, known: editing.known }, undo: { key, known: !editing.known } }] : []),
+    ...(editing.favorite !== favorites.has(key)
+      ? [{ change: { key, favorite: editing.favorite }, undo: { key, favorite: !editing.favorite } }] : []),
   ];
-  const next = changes.reduce((shared, { change }) => withChange(shared, change), { notes, known });
+  const next = changes.reduce((shared, { change }) => withChange(shared, change), { notes, known, favorites });
   store.set({ ...next, editing: null, saveError: null });
   return changes;
 };

@@ -40,6 +40,8 @@ export interface DetailPane {
 export interface DetailView {
   /** The selected recipe's Known flag (ignored for items). */
   known: boolean;
+  /** The selected entry's favourite flag: the saved one, or the draft's while editing. */
+  favorite: boolean;
   /** The entry's saved note. */
   note: string;
   /** Whether the notes have arrived; until they do, the note area says so. */
@@ -66,6 +68,8 @@ interface DetailHandlers {
   onSelectItem: (itemId: number) => void;
   /** The Known checkbox, shown only while editing: it changes the edit's draft, which Save keeps. */
   onToggleKnown: (recipe: Recipe, known: boolean) => void;
+  /** The favourite star, a toggle only while editing: it changes the edit's draft, which Save keeps. */
+  onToggleFavorite: (favorite: boolean) => void;
   /** The Edit button in the pane's bottom-right corner. */
   onEditNote: () => void;
   /** Save and Cancel replace Edit while editing. */
@@ -89,6 +93,10 @@ const EDIT_HEIGHT = 22;
 const EDIT_GAP = 6;
 /** Room the Known checkbox takes at the heading's top right. */
 const KNOWN_WIDTH = 80;
+/** Room the favourite star takes in the heading's top right corner, right of Known. */
+const STAR_WIDTH = 26;
+/** The star's square tap target while editing. */
+const STAR_HIT = 28;
 /** The note block never shrinks below this. */
 export const NOTE_MIN_HEIGHT = 40;
 /** The textarea is at least this tall while editing. */
@@ -112,9 +120,9 @@ export const selectionKey = (selection: Selection): string | null => !selection 
   : selection.kind === "recipe" ? recipeKey(selection.recipe) : itemKey(selection.itemId);
 
 /**
- * The right-hand pane, top to bottom: heading (icon, name, subtitle, and Known for recipes), divider, the note as
- * plain text with an Edit button, then the recipe's source and reagents or the item's "Used in" list. Content
- * taller than the pane scrolls (drag, fling, wheel).
+ * The right-hand pane, top to bottom: heading (icon, name, subtitle, the favourite star, and Known for recipes),
+ * divider, the note as plain text with an Edit button, then the recipe's source and reagents or the item's "Used in"
+ * list. Content taller than the pane scrolls (drag, fling, wheel).
  */
 export const createDetailPane = (
   kit: ArtKit, width: number, height: number, ticker: Ticker, handlers: DetailHandlers,
@@ -259,6 +267,31 @@ export const createDetailPane = (
     return top + 14 + (source.height - lineHeight) + SECTION_GAP;
   };
 
+  /**
+   * The favourite star in the heading's top right corner, where the game shows it. While editing, a toggle: gold when
+   * on, dim when off. While reading, gold on favourites only. Returns the room it takes (0 when not shown).
+   */
+  const star = (favorite: boolean, editing: boolean): number => {
+    if (!editing && !favorite) {
+      return 0;
+    }
+    const tint = (on: boolean) => on ? PALETTE.gold.light : PALETTE.text.muted;
+    const icon = iconSprite(kit.icons.star, PAD + inner - STAR_WIDTH / 2, PAD + 12, tint(favorite), 1.4);
+    if (editing) {
+      icon.hitArea = new Rectangle(-STAR_HIT / 2 / icon.scale.x, -STAR_HIT / 2 / icon.scale.y,
+        STAR_HIT / icon.scale.x, STAR_HIT / icon.scale.y);
+      // Redraws itself, like the Known checkbox: a draft change doesn't rebuild the pane while the note is edited.
+      let on = favorite;
+      tappable(icon, () => {
+        on = !on;
+        icon.tint = tint(on);
+        handlers.onToggleFavorite(on);
+      });
+    }
+    body.addChild(icon);
+    return STAR_WIDTH;
+  };
+
   /** "Learned from" and the reagents grid; a known recipe skips "Learned from". Returns the y under the grid. */
   const recipeSource = (recipe: Recipe, known: boolean, top: number): number => {
     const gridTop = known ? top : learnedFromBlock(recipe, top);
@@ -273,7 +306,7 @@ export const createDetailPane = (
   };
 
   const showRecipe = (recipe: Recipe, view: DetailView): number => {
-    const { known, editHeight } = view;
+    const { known, favorite, editHeight } = view;
     const profession = professionByKey.get(recipe.profession);
     const created = recipe.item ? itemOf(recipe.item) : null;
     const editing = editHeight !== null;
@@ -284,19 +317,21 @@ export const createDetailPane = (
       recipe.trivialLow > 0 ? `yellow ${recipe.trivialLow}, grey ${recipe.trivialHigh}` : "",
       recipe.count && recipe.count > 1 ? `creates ${recipe.count}` : "",
     ].filter(Boolean).join("  ·  ");
+    const starRoom = star(favorite, editing);
     const underDivider = heading(created?.icon ?? PROFESSION_ICONS[recipe.profession], created?.quality ?? 1,
       recipe.name, created ? qualityColor(created.quality) : PALETTE.text.header, subtitle,
-      editing || known ? KNOWN_WIDTH : 0);
+      starRoom + (editing || known ? KNOWN_WIDTH : 0));
+    const right = PAD + inner - starRoom;
     if (!editing && known) {
       // While reading, the known flag is a quiet tag in the corner where the checkbox appears in edit mode.
-      body.addChild(iconSprite(kit.icons.check, PAD + inner - 62, PAD + 12, PALETTE.gold.light, 0.8));
-      body.addChild(label("Known", TEXT_STYLES.muted, PAD + inner - 50, PAD + 12));
+      body.addChild(iconSprite(kit.icons.check, right - 62, PAD + 12, PALETTE.gold.light, 0.8));
+      body.addChild(label("Known", TEXT_STYLES.muted, right - 50, PAD + 12));
     }
     if (editing) {
-      // Known sits at the heading's top right, where the game shows its favourite star. Save keeps it.
+      // Known sits at the heading's top right, left of the star. Save keeps it.
       const knownBox = checkbox(kit, "Known", TEXT_STYLES.row,
         (checked) => handlers.onToggleKnown(recipe, checked), known);
-      body.addChild(at(knownBox.view, PAD + inner - 72, PAD + 2));
+      body.addChild(at(knownBox.view, right - 72, PAD + 2));
     }
 
     return recipeSource(recipe, known, noteBlock(useBlock(underDivider, created?.use), view) + SECTION_GAP);
@@ -321,7 +356,9 @@ export const createDetailPane = (
     const item = itemOf(itemId);
     const gatherer = gathererOf(itemId);
     const subtitle = gatherer ? `Gathered with ${gatherer.name}` : "Reagent";
-    const underDivider = heading(item.icon, item.quality, item.name, qualityColor(item.quality), subtitle, 0);
+    // Only gatherables have a star: a favourite reagent would have no tab's Favorites to show in.
+    const underDivider = heading(item.icon, item.quality, item.name, qualityColor(item.quality), subtitle,
+      gatherer ? star(view.favorite, view.editHeight !== null) : 0);
 
     const users = (recipesUsingItem.get(itemId) ?? []).slice()
       .sort((a, b) => a.profession.localeCompare(b.profession) || a.trivialLow - b.trivialLow);

@@ -3,7 +3,10 @@ import { type ArtKit, PALETTE, TEXT_STYLES, createNineSlice, createStoneOverlay 
 import { itemOf } from "../../data/model";
 import { at, iconSprite, label, piece, qualityColor, tappable, tinted } from "../widgets";
 import { attachScrollInput, createDragScroll } from "./dragScroll";
-import { DESKTOP_ROWS, type ListRow, type RowMetrics, rowHeight } from "./rows";
+import {
+  DESKTOP_ROWS, LIST_SCROLLBAR, type ListRow, ROW_X, type RowMetrics, headerArtHeight, headerToggleX, listRowWidth,
+  rowHeight,
+} from "./rows";
 
 export interface ScrollList {
   view: Container;
@@ -26,7 +29,6 @@ interface Handlers {
 }
 
 const PAD = 6;
-const SCROLLBAR = 17;
 const MIN_THUMB = 24;
 const ITEM_TEXT_X = 12;
 const RECIPE_TEXT_X = 24;
@@ -60,17 +62,16 @@ export const createScrollList = (
   kit: ArtKit, width: number, height: number, handlers: Handlers, ticker: Ticker, metrics: RowMetrics = DESKTOP_ROWS,
 ): ScrollList => {
   const rowH = metrics.row;
-  // The header art sits in its slot with 4 px to spare, as the gap above the first row.
-  const headerH = metrics.header - 4;
+  const headerH = headerArtHeight(metrics);
   const view = new Container();
   view.addChild(piece(kit, "paneList", width, height));
   view.addChild(at(createStoneOverlay(kit, width - 2, height - 2, 0.6), 1, 1));
 
-  const rowWidth = width - SCROLLBAR - 9;
+  const rowWidth = listRowWidth(width);
   // `inset` reserves room at the top of the list (the search field's slot); rows start under it.
   let inset = 0;
   let viewport = height - PAD * 2;
-  const content = at(new Container(), 4, PAD);
+  const content = at(new Container(), ROW_X, PAD);
   const mask = new Graphics().rect(4, 2, rowWidth, height - 4).fill(0xffffff);
   content.mask = mask;
   view.addChild(content, mask);
@@ -86,8 +87,7 @@ export const createScrollList = (
     const header = createNineSlice(kit.pieces.header, rowWidth, headerH);
     const headerHover = createNineSlice(kit.pieces.headerHover, rowWidth, headerH);
     const headerText = label("", TEXT_STYLES.header, 8, headerH / 2);
-    // Centred in a header-tall square at the right end, so its right gap matches the top and bottom ones.
-    const toggle = iconSprite(kit.icons.minus, rowWidth - headerH / 2, headerH / 2, PALETTE.text.header);
+    const toggle = iconSprite(kit.icons.minus, headerToggleX(width, metrics) - ROW_X, headerH / 2, PALETTE.text.header);
     const hover = createNineSlice(kit.pieces.rowHover, rowWidth, rowH - 1);
     const selected = createNineSlice(kit.pieces.rowSelected, rowWidth, rowH - 1);
     const text = label("", TEXT_STYLES.row, 12, rowH / 2);
@@ -162,7 +162,7 @@ export const createScrollList = (
   pool.forEach((rowView) => content.addChild(rowView.view));
 
   // Scrollbar: arrows, track and a draggable thumb.
-  const barX = width - SCROLLBAR;
+  const barX = width - LIST_SCROLLBAR;
   const trackTop = 22;
   const trackHeight = height - trackTop * 2;
   const up = iconSprite(kit.icons.chevronUp, barX + 6, 12, PALETTE.gold.light);
@@ -215,7 +215,7 @@ export const createScrollList = (
       render();
     },
   });
-  attachScrollInput(view, content, new Rectangle(0, 0, width - SCROLLBAR, height), drag, scrollBy);
+  attachScrollInput(view, content, new Rectangle(0, 0, width - LIST_SCROLLBAR, height), drag, scrollBy);
   thumb.eventMode = "static";
   thumb.cursor = "grab";
   thumb.on("pointerdown", (event: FederatedPointerEvent) => {

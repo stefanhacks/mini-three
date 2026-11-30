@@ -106,10 +106,10 @@ export const createOwner = (store: Store, fetchJson: typeof fetch = fetch, keys 
         body: JSON.stringify(change),
       });
       if (response.ok) {
-        const { notes, known, background = DEFAULT_BACKGROUND } = readEntries(await response.json());
+        const { notes, known, favorites, background = DEFAULT_BACKGROUND } = readEntries(await response.json());
         savedBackground = background;
         if (pending === 1) {
-          store.set({ notes, known: new Set(known), background });
+          store.set({ notes, known: new Set(known), favorites: new Set(favorites), background });
         }
         return null;
       }

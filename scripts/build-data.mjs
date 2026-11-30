@@ -589,8 +589,11 @@ const buildItems = (tables, recipes, icons, itemEffectById, warnings) => {
       name = recipeNameByItem.get(id);
       (name ? nameFromRecipe : unnamed).push(id);
     }
-    // Without an ItemSparse row there is no quality either: default to common (1).
-    items[id] = { name: name || `Item ${id}`, quality: sparse ? toInt(sparse.OverallQualityID) : 1, icon };
+    // Without an ItemSparse row there is no quality or item level either: default to common (1) and level 0.
+    items[id] = {
+      name: name || `Item ${id}`, quality: sparse ? toInt(sparse.OverallQualityID) : 1, level: toInt(sparse?.ItemLevel),
+      icon,
+    };
     const use = useTexts(id);
     if (use.length > 0) {
       items[id].use = use;

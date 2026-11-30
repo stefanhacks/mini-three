@@ -24,7 +24,8 @@ recipes.forEach((recipe) => recipe.reagents.forEach(({ item }) => appendTo(recip
 export const gathererOf = (itemId: number): Profession | undefined =>
   professions.find((p) => p.gatherables.includes(itemId));
 
-export const itemOf = (id: number): Item => items[String(id)] ?? { name: `Item ${id}`, quality: 1, icon: null };
+export const itemOf = (id: number): Item => items[String(id)]
+  ?? { name: `Item ${id}`, quality: 1, level: 0, icon: null };
 
 export const recipeKey = (recipe: Recipe): string => `${recipe.profession}:${recipe.id}`;
 

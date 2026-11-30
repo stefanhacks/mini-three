@@ -16,7 +16,7 @@ const storeFor = (context: Context): EntriesStore => {
   return {
     read: async() => {
       const stored = await blobs.getWithMetadata(KEY, { type: "json" });
-      return stored === null ? { entries: { notes: {}, known: [] }, version: null }
+      return stored === null ? { entries: { notes: {}, known: [], favorites: [] }, version: null }
         : { entries: readEntries(stored.data), version: stored.etag ?? null };
     },
     write: async(entries, version) => {
