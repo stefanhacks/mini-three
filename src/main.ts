@@ -183,6 +183,20 @@ relayout();
 // A resize skipped while typing is applied once the field lets go.
 [notesField.element, searchField.element].forEach((field) => field.addEventListener("blur", relayout));
 
+// A phone can reclaim the GPU from an app left in the background. Pixi restores the context and re-uploads image
+// textures, but what lived only on the GPU comes back empty: redraw the baked art, and rebuild the popup so its
+// text is drawn again. Pixi's own listener was added in `app.init`, so it has already run.
+app.canvas.addEventListener("webglcontextrestored", () => {
+  // Pixi (8.20) clears only texture units 0-15 on a restore. On GPUs with more units, it still takes the higher
+  // ones as holding their old textures, never binds them again, and whatever is batched there draws black.
+  app.renderer.resetState();
+  kit.redraw();
+  backdrop.redraw();
+  if (mode) {
+    build(built.width, built.height);
+  }
+});
+
 // For the logged-in owner, clicking outside the window, or pressing B, cycles the background scene for everyone.
 const cycleBackground = () => void owner.setBackground(nextBackground(store.get().background));
 app.stage.eventMode = "static";
