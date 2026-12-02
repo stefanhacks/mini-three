@@ -1,4 +1,4 @@
-import { DEFAULT_BACKGROUND } from "../ui/art/backgroundNames";
+import { DEFAULT_BACKGROUND } from "./backgroundNames";
 import { readEntries } from "./entries";
 import type { AppState, Store } from "./store";
 

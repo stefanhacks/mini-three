@@ -1,6 +1,6 @@
 import type { ProfessionKey } from "../data";
 import { PROFESSION_KEYS } from "../data/keys";
-import { DEFAULT_BACKGROUND } from "../ui/art/backgroundNames";
+import { DEFAULT_BACKGROUND } from "./backgroundNames";
 import { isRecord, strings } from "./entries";
 import type { AppState, Store } from "./store";
 

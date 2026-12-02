@@ -1,4 +1,4 @@
-import type { BackgroundVariant } from "../ui/art/backgroundNames";
+import type { BackgroundVariant } from "./backgroundNames";
 import type { SharedChange } from "./entries";
 import { type SavedChange, saveEdit, withChange } from "./notesEdit";
 import { NOTES_URL, sharedState } from "./shared";

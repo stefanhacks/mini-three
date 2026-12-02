@@ -1,6 +1,6 @@
 import type { ProfessionKey } from "../data";
-import type { BackgroundVariant } from "../ui/art/backgroundNames";
-import type { Selection } from "../ui/popup/detail";
+import type { BackgroundVariant } from "./backgroundNames";
+import type { Selection } from "./selection";
 
 export interface AppState {
   /** The open tab. */

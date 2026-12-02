@@ -1,18 +1,16 @@
 import { Container, Graphics, Rectangle, type Text, type Ticker } from "pixi.js";
+import { type Selection, selectionKey } from "../../app/selection";
 import type { AppState } from "../../app/store";
 import { clamp } from "../../math";
 import type { Recipe } from "../../data";
-import { itemKey } from "../../data/keys";
 import {
-  PROFESSION_ICONS, gathererOf, itemOf, learnedFrom, locationsOf, professionByKey, recipeKey, recipesUsingItem,
+  PROFESSION_ICONS, gathererOf, itemOf, learnedFrom, locationsOf, professionByKey, recipesUsingItem,
 } from "../../data/model";
 import { type ArtKit, PALETTE, QUALITY_COLORS, TEXT_STYLES, createStoneOverlay } from "../art";
 import {
   at, button, checkbox, iconSprite, itemSlot, label, piece, qualityColor, tappable, tinted, wrapped,
 } from "../widgets";
 import { attachScrollInput, createDragScroll } from "./dragScroll";
-
-export type Selection = { kind: "recipe"; recipe: Recipe } | { kind: "item"; itemId: number } | null;
 
 /** A rectangle in the detail pane's local coordinates. */
 export interface PaneBox {
@@ -116,9 +114,6 @@ const fitWidth = (text: Text, maxWidth: number): Text => {
   }
   return text;
 };
-
-export const selectionKey = (selection: Selection): string | null => !selection ? null
-  : selection.kind === "recipe" ? recipeKey(selection.recipe) : itemKey(selection.itemId);
 
 /**
  * The right-hand pane, top to bottom: heading (icon, name, subtitle, the favourite star, and Known for recipes),

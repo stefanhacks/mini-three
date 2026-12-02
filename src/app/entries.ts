@@ -1,5 +1,5 @@
 import { PROFESSION_KEYS } from "../data/keys";
-import { type BackgroundVariant, isBackground } from "../ui/art/backgroundNames";
+import { type BackgroundVariant, isBackground } from "./backgroundNames";
 
 // The rules for note, Known, favourite and background entries, shared by the app and the notes function, so neither
 // keeps what the other would reject. No dataset imports: the function bundles this file.
