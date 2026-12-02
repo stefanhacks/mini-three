@@ -8,7 +8,8 @@ import locationsJson from "./locations.json";
 
 export type { ProfessionKey } from "./keys";
 
-// A recipe group: TradeSkillCategory id and name. Id 0 is "Other" (the ability has no category).
+// A recipe group: TradeSkillCategory id and name. A category the client has no name for is "Other". (Recipes with
+// category 0 are not kept: the profession window doesn't list them.)
 export interface Category {
   id: number;
   name: string;

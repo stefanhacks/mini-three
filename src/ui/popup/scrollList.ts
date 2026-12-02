@@ -55,8 +55,8 @@ const qualityRowStyle = (quality: number): TextStyle => {
 const rowKey = (row: ListRow): string => row.kind === "header" ? row.id : row.key;
 
 /**
- * A virtual list: only the rows in view exist as display objects, recycled as the list scrolls, so a profession with
- * 500+ recipes costs the same as one with 20. Scrolls with the wheel, by dragging (and flinging) the content, and
+ * A virtual list: only the rows in view exist as display objects, recycled as the list scrolls, so a long profession
+ * list costs the same as a short one. Scrolls with the wheel, by dragging (and flinging) the content, and
  * by the scrollbar. `metrics` sets the row and header heights (taller on touch screens).
  */
 export const createScrollList = (

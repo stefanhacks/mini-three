@@ -4,8 +4,8 @@ import { type DrawContext, rgba } from "./draw";
 // Drawing helpers the background scenes are built from, in scene coordinates.
 
 /** Size the scenes are drawn at. They are blurred, so a modest size upscales to any screen without looking soft. */
-export const BACKGROUND_WIDTH = 1024;
-export const BACKGROUND_HEIGHT = 640;
+const BACKGROUND_WIDTH = 1024;
+const BACKGROUND_HEIGHT = 640;
 /** Scenes are drawn this far past every edge, so the blur has real pixels to pull in instead of transparency. */
 const BLEED = 48;
 
@@ -16,7 +16,7 @@ export const RIGHT = W + BLEED;
 export const TOP = -BLEED;
 export const BOTTOM = H + BLEED;
 
-export type Random = () => number;
+type Random = () => number;
 
 export const sky = (ctx: DrawContext, stops: [number, number][]): void => {
   ctx.g.rect(LEFT, TOP, RIGHT - LEFT, BOTTOM - TOP).fill(ctx.linear(stops));
@@ -112,7 +112,7 @@ export const crystal = (ctx: DrawContext, x: number, y: number, h: number, angle
 };
 
 /** Maps points from a frame at `(x, y)` turned by `angle` into scene space. */
-export const rotator = (x: number, y: number, angle: number) => {
+const rotator = (x: number, y: number, angle: number) => {
   const cos = Math.cos(angle);
   const sin = Math.sin(angle);
   return (px: number, py: number): [number, number] => [x + px * cos - py * sin, y + px * sin + py * cos];
@@ -284,7 +284,7 @@ export const totem = (
 };
 
 /** A spear from `(x1, y1)` to a hooked blade at `(x2, y2)`. */
-export const spear = (ctx: DrawContext, x1: number, y1: number, x2: number, y2: number): void => {
+const spear = (ctx: DrawContext, x1: number, y1: number, x2: number, y2: number): void => {
   const angle = Math.atan2(y2 - y1, x2 - x1);
   ctx.g.moveTo(x1, y1).lineTo(x2, y2).stroke({ width: 5, color: 0x5a3a26 });
   leaf(ctx, x2, y2, 64, angle, 0xc8ccd4);
@@ -298,14 +298,14 @@ export const spear = (ctx: DrawContext, x1: number, y1: number, x2: number, y2: 
 };
 
 /** The four corners of a `w` by `h` box at `(x, y)` in a rotated frame, for `poly`. */
-export const box = (pt: ReturnType<typeof rotator>, x: number, y: number, w: number, h: number): number[] =>
+const box = (pt: ReturnType<typeof rotator>, x: number, y: number, w: number, h: number): number[] =>
   [...pt(x, y), ...pt(x + w, y), ...pt(x + w, y + h), ...pt(x, y + h)];
 
 /**
  * A painted diamond shield turned by `angle`: gold rim, `base` colour, a pale centre stripe, and optionally green
  * eyes.
  */
-export const shield = (
+const shield = (
   ctx: DrawContext, x: number, y: number, w: number, h: number, angle: number, base: number, stripe: number,
   eyes = false,
 ): void => {
@@ -321,7 +321,7 @@ export const shield = (
 };
 
 /** A small glowing vial on a string from `(x, y)`, swung by `angle` around that point. */
-export const bottle = (ctx: DrawContext, x: number, y: number, angle: number, color: number): void => {
+const bottle = (ctx: DrawContext, x: number, y: number, angle: number, color: number): void => {
   const pt = rotator(x, y, angle);
   const [cx, cy] = pt(0, 52);
   ctx.g.moveTo(x, y).lineTo(...pt(0, 40)).stroke({ width: 1.5, color: 0x8a7a68 });

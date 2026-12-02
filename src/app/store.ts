@@ -30,7 +30,7 @@ export interface AppState {
    * default scene), and on failure stay so.
    */
   shared: "loading" | "ready" | "failed";
-  /** The owner is logged in: notes and Known can be edited. Transient. */
+  /** The owner is logged in: notes, Known flags, favourites and the background can be edited. Transient. */
   canEdit: boolean;
   /** Why the last save of `key` failed (it was undone), until the next save or edit. Transient. */
   saveError: { key: string; message: string } | null;

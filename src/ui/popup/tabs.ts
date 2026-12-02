@@ -67,7 +67,7 @@ export const createTabs = (
       let x = left + Math.round((w - cells * cell - gaps * gap) / 2);
       groups.forEach((keys, group) => {
         if (group > 0) {
-          // A dot in the secondary tabs' grey marks the gap between groups (gold means primary).
+          // A dot in the secondary tabs' grey marks the gap between groups.
           const dot = new Graphics().circle(0, 0, 2.5).fill(PALETTE.grey.light);
           view.addChild(at(dot, Math.round(x + gap / 2), top + (row + 0.5) * cell));
           x += gap;

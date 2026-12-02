@@ -29,7 +29,10 @@ export const itemOf = (id: number): Item => items[String(id)]
 
 export const recipeKey = (recipe: Recipe): string => `${recipe.profession}:${recipe.id}`;
 
-/** Zone names where an item's node spawns (most spawns first). Empty for items without known nodes. */
+/**
+ * Zone names where an item is found: where its herb node spawns, or where a fish is caught (most likely first). Empty
+ * for items without known locations.
+ */
 export const locationsOf = (id: number): string[] => locations.items[String(id)] ?? [];
 
 /** "Drop: Gyth 3%", "Drop: Frostmaul Giant, Winterspring 4%", "World 0.02%", or "Drop" when no mob is known. */

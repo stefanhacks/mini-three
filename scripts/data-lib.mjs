@@ -1,4 +1,4 @@
-// Pure helpers for the data pipeline: CSV parsing and classification.
+// Pure helpers for the data pipeline: CSV and Lua parsing, QuestieDB reading, classification and recipe sources.
 
 // Parses RFC 4180 style CSV text into rows of cells: quoted fields, "" escapes and newlines inside quotes.
 export const parseCsvRows = (text) => {

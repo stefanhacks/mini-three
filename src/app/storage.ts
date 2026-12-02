@@ -9,7 +9,8 @@ const VERSION = 1;
 const SAVE_DELAY = 300;
 
 /**
- * What this browser remembers across a reload: how the visitor last looked at the list. Plain JSON types only; sets
+ * What this browser remembers across a reload: how the list was last looked at (main.ts turns Known only back on for
+ * visitors at each visit). Plain JSON types only; sets
  * become arrays. Notes and Known flags are the owner's and come from the server.
  */
 export interface SavedData {

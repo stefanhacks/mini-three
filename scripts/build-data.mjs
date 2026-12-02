@@ -42,12 +42,12 @@ const QUESTIE_SOURCE_FILES = {
   npc: ["data/Forever/foreverNpcDB.lua", "src/corrections/Forever/generated/foreverBaseNpc.lua"],
   quest: ["data/Forever/foreverQuestDB.lua", "src/corrections/Forever/generated/foreverBaseQuest.lua"],
 };
-// Capitals (AreaTable names, as QuestieDB places their NPCs) and the zone around each. A recipe sold both in a capital
-// and elsewhere in its zone lists only the zone.
 // QuestieDB zone ids that are no AreaTable id (its own ids for some instances), with the client's name for them.
 const QUESTIE_ZONE_NAMES = new Map([
   [1585, "Blackrock Depths"], // AreaTable 1584
 ]);
+// Capitals (AreaTable names, as QuestieDB places their NPCs) and the zone around each. A recipe sold both in a capital
+// and elsewhere in its zone lists only the zone.
 const CAPITAL_ZONES = new Map([
   ["Orgrimmar", "Durotar"],
   ["Thunder Bluff", "Mulgore"],
@@ -223,7 +223,8 @@ const LOCATION_RULES = [
   // Not mapped on purpose: Deathweed, Morrowgrain, the seeds, Death Lotus, Frilled Lichen, Rosecap and Stranglevine (no
   // node known).
 ];
-// Locations are kept only for these professions: the UI shows a "Found in" line for herbs.
+// Node locations are kept only for these professions' gatherables (the herbs' "Found in" line). Fish get theirs from
+// their fishing loot instead (`locateFish`).
 const LOCATION_PROFESSIONS = ["herbalism"];
 
 // ItemSparse.BagFamily bits that name the profession bag an item belongs in.
