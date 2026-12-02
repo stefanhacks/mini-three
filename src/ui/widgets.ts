@@ -115,25 +115,22 @@ export const roundIcon = (icon: string | null, diameter: number): Container => {
 
 export interface Button {
   view: Container;
-  setEnabled: (enabled: boolean) => void;
   setCaption: (text: string) => void;
   /** Holds the pressed look (a toggle that is on) until set back; hover and press feedback pause meanwhile. */
   setLatched: (latched: boolean) => void;
 }
 
-/** A red WoW-style button with hover, pressed and disabled states. */
+/** A red WoW-style button with hover and pressed states. */
 export const button = (kit: ArtKit, text: string, width: number, onPress: () => void, height = 24): Button => {
   const view = new Container();
   const states = {
     normal: createNineSlice(kit.pieces.button, width, height),
     hover: createNineSlice(kit.pieces.buttonHover, width, height),
     down: createNineSlice(kit.pieces.buttonDown, width, height),
-    disabled: createNineSlice(kit.pieces.buttonDisabled, width, height),
   };
   Object.values(states).forEach((state) => view.addChild(state));
   const caption = label(text, TEXT_STYLES.button, width / 2, height / 2, 0.5);
   view.addChild(caption);
-  let enabled = true;
   let latched = false;
   let current: keyof typeof states = "normal";
   const show = (state: keyof typeof states) => {
@@ -141,35 +138,23 @@ export const button = (kit: ArtKit, text: string, width: number, onPress: () => 
     Object.entries(states).forEach(([name, sprite]) => {
       sprite.visible = name === state;
     });
-    caption.style = state === "disabled" ? tinted(TEXT_STYLES.button, PALETTE.text.disabled) : TEXT_STYLES.button;
   };
   show("normal");
-  tappable(view, () => {
-    if (enabled) {
-      onPress();
-    }
-  });
-  // Hover and press feedback, paused while disabled or latched.
-  const feedback = () => enabled && !latched;
+  tappable(view, () => onPress());
+  // Hover and press feedback, paused while latched.
+  const feedback = () => !latched;
   view.on("pointerover", () => feedback() && show("hover"));
   view.on("pointerout", () => feedback() && show("normal"));
   view.on("pointerdown", () => feedback() && show("down"));
   view.on("pointerup", () => feedback() && current === "down" && show("hover"));
   return {
     view,
-    setEnabled: (value) => {
-      enabled = value;
-      view.cursor = value ? "pointer" : "default";
-      show(!value ? "disabled" : latched ? "down" : "normal");
-    },
     setCaption: (value) => {
       caption.text = value;
     },
     setLatched: (value) => {
       latched = value;
-      if (enabled) {
-        show(value ? "down" : "normal");
-      }
+      show(value ? "down" : "normal");
     },
   };
 };

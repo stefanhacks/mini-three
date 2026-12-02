@@ -34,8 +34,13 @@ const MARCELLUS_FACES: UnresolvedAsset<Partial<LoadFontData>>[] = [
 
 /**
  * Loads the display font through Pixi's web-font loader (FontFace + document.fonts). Await it before creating
- * any `Text`, or Pixi measures and caches metrics for the fallback face.
+ * any `Text`, or Pixi measures and caches metrics for the fallback face. A face that fails to load leaves the text on
+ * the fallback serif rather than stopping the app.
  */
 export const loadFonts = async(): Promise<void> => {
-  await Assets.load(MARCELLUS_FACES);
+  try {
+    await Assets.load(MARCELLUS_FACES);
+  } catch {
+    // Text falls back to the serif named after the display face.
+  }
 };

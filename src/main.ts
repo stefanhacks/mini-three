@@ -3,14 +3,15 @@ import { Application } from "pixi.js";
 import { syncBackHistory } from "./app/backHistory";
 import { cancelEdit, cancelEditOnLeave, setDraft } from "./app/notesEdit";
 import { createOwner } from "./app/owner";
+import { selectionKey } from "./app/selection";
 import { loadShared } from "./app/shared";
 import { fromSaved, loadSaved, persist } from "./app/storage";
 import { createStore } from "./app/store";
 import { professions } from "./data";
-import { PALETTE, createArtKit, createBackdrop, loadFonts, nextBackground } from "./ui/art";
+import { nextBackground } from "./app/backgroundNames";
+import { PALETTE, createArtKit, createBackdrop, loadFonts } from "./ui/art";
 import { hex, isTextField } from "./ui/dom";
 import { type LayoutMode, desktopScale, layoutMode, needsUpright } from "./ui/layout";
-import { selectionKey } from "./ui/popup/detail";
 import { MOBILE_BUTTON_HEIGHT, TABS_WIDTH, WINDOW_HEIGHT, WINDOW_WIDTH } from "./ui/popup/geometry";
 import { createNotesField } from "./ui/popup/notesField";
 import { type Popup, createPopup } from "./ui/popup/popup";
@@ -199,7 +200,9 @@ app.stage.on("pointertap", (event) => {
   }
 });
 window.addEventListener("keydown", (event) => {
-  if (event.key.toLowerCase() === "b" && !isTextField(event.target)) {
+  // Not a held key (one save per repeat) or a shortcut such as Ctrl+B: each cycle changes the scene for everyone.
+  const plain = !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey;
+  if (plain && event.key.toLowerCase() === "b" && !isTextField(event.target)) {
     cycleBackground();
   } else if (event.key === "Escape" && !event.isComposing && !(event.target instanceof HTMLTextAreaElement)
     && store.get().search !== null) {

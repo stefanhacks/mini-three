@@ -1,6 +1,7 @@
 import { Container, Graphics, Rectangle, type Ticker } from "pixi.js";
 import { cancelEdit, setFavoriteDraft, setKnownDraft, startEdit } from "../../app/notesEdit";
 import type { Owner } from "../../app/owner";
+import { selectionKey } from "../../app/selection";
 import type { AppState, Store } from "../../app/store";
 import { toggled } from "../../collections";
 import type { Profession, ProfessionKey, Recipe } from "../../data";
@@ -9,16 +10,17 @@ import {
 } from "../../data/model";
 import { type ArtKit, FRAME_TITLE_HEIGHT, PALETTE, SHADOW_SPREAD, TEXT_STYLES, createStoneOverlay } from "../art";
 import { FIELD_TEXT_SIZE, FIELD_TEXT_SIZE_MOBILE } from "../dom";
-import { keyboardShift } from "../layout";
-import { SLIDE_MS, tweenAt } from "../motion";
 import { attachSwipeBack } from "./swipeBack";
 import type { KeyDialog } from "../keyDialog";
-import { at, button, checkbox, clearChildren, iconSprite, label, piece, roundIcon, tappable } from "../widgets";
-import { type DetailPane, NOTE_EDIT_MIN_HEIGHT, createDetailPane, noteEditMaxHeight, selectionKey } from "./detail";
-import { type Geometry, desktopGeometry, mobileGeometry, searchInset } from "./geometry";
+import { at, button, checkbox, clearChildren, iconSprite, label, piece, roundIcon } from "../widgets";
+import { createCollapseAll, createLock } from "./controls";
+import { NOTE_EDIT_MIN_HEIGHT, createDetailPane, noteEditMaxHeight } from "./detail";
+import { trackFields, watchKeyboardBand } from "./fieldTracking";
+import { desktopGeometry, mobileGeometry, searchInset } from "./geometry";
 import type { NotesField } from "./notesField";
 import { allCollapsed, buildRows, sectionIds, toggledAll } from "./rows";
 import { createScrollList } from "./scrollList";
+import { createSlide } from "./slide";
 import type { SearchField } from "./searchField";
 import { createTabs } from "./tabs";
 
@@ -28,12 +30,6 @@ const BACK_WIDTH = 72;
 const BACK_HEIGHT = 22;
 /** The lock's centre, from the frame's right edge: clear of the corner plate. */
 const LOCK_INSET = 30;
-/** The lock's square tap target. */
-const LOCK_HIT = 28;
-/** Room kept between the notes field and the top of the on-screen keyboard. */
-const KEYBOARD_MARGIN = 8;
-/** The detail pane's frame width: the notes field is clipped inside it. */
-const PANE_INSET = 2;
 
 /** What the list is filtered by: the trimmed text of the open search field, "" when closed or blank. */
 const searchQuery = (state: AppState): string => (state.search ?? "").trim();
@@ -84,133 +80,6 @@ export interface Popup {
   carry: () => PopupCarry;
   destroy: () => void;
 }
-
-/**
- * The mobile detail pane's slide: its x offset, 0 when open and `away` when out of sight. `apply` shows each offset.
- * A ticker listener runs only while it moves.
- */
-const createSlide = (ticker: Ticker, away: number, apply: (x: number) => void) => {
-  let x = away;
-  let tween: { from: number; to: number; elapsed: number } | null = null;
-  const step = (t: Ticker) => {
-    if (!tween) {
-      return;
-    }
-    tween.elapsed += t.deltaMS;
-    x = tweenAt(tween.from, tween.to, tween.elapsed, SLIDE_MS);
-    if (tween.elapsed >= SLIDE_MS) {
-      x = tween.to;
-      stop();
-    }
-    apply(x);
-  };
-  const stop = () => {
-    tween = null;
-    ticker.remove(step);
-  };
-  return {
-    x: () => x,
-    to: (open: boolean, animate: boolean) => {
-      const to = open ? 0 : away;
-      if (!animate) {
-        stop();
-        x = to;
-        apply(x);
-        return;
-      }
-      if ((tween ? tween.to : x) === to) {
-        return;
-      }
-      if (!tween) {
-        ticker.add(step);
-      }
-      // A reversal mid-way starts from where the pane is, so it never jumps.
-      tween = { from: x, to, elapsed: 0 };
-    },
-    /** Holds the pane at `offset` while a finger drags it; the next `to` animates from there. */
-    drag: (offset: number) => {
-      stop();
-      x = Math.min(Math.max(0, offset), away);
-      apply(x);
-    },
-    stop,
-  };
-};
-
-/**
- * The band of the layout viewport the on-screen keyboard leaves visible, from `visualViewport`. Also puts back the
- * page scroll iOS may add to show a focused field, once the field lets go.
- */
-const watchKeyboardBand = (fields: HTMLElement[]) => {
-  const viewport = window.visualViewport;
-  let band = { top: 0, bottom: window.innerHeight };
-  const read = () => {
-    band = viewport ? { top: viewport.offsetTop, bottom: viewport.offsetTop + viewport.height }
-      : { top: 0, bottom: window.innerHeight };
-  };
-  const resetScroll = () => window.scrollTo(0, 0);
-  read();
-  viewport?.addEventListener("resize", read);
-  viewport?.addEventListener("scroll", read);
-  fields.forEach((field) => field.addEventListener("focusout", resetScroll));
-  return {
-    band: () => band,
-    destroy: () => {
-      viewport?.removeEventListener("resize", read);
-      viewport?.removeEventListener("scroll", read);
-      fields.forEach((field) => field.removeEventListener("focusout", resetScroll));
-    },
-  };
-};
-
-/**
- * Keeps the DOM fields on their canvas slots, moved every frame (cheap when nothing moved) so they follow the popup's
- * scale, the pane's scrolling and the window size: the notes textarea over the detail pane's note block while a note
- * is edited, and the search input in the list's first row slot, hidden while the mobile detail pane covers the list.
- * With `keyboard` (mobile), the whole frame moves up through its pivot just enough to keep the edited note above the
- * on-screen keyboard.
- */
-const trackFields = ({ win, detail, g, notesField, searchField, keyboard, isEditing, paneOpen, listShown }: {
-  win: Container;
-  detail: DetailPane;
-  g: Geometry;
-  notesField: NotesField;
-  searchField: SearchField;
-  keyboard: ReturnType<typeof watchKeyboardBand> | null;
-  isEditing: () => boolean;
-  paneOpen: () => boolean;
-  listShown: () => boolean;
-}) => {
-  const shiftFrame = (shift: number) => {
-    if (win.pivot.y !== shift) {
-      win.pivot.y = shift;
-    }
-  };
-  detail.view.onRender = () => {
-    const box = isEditing() ? detail.noteBox() : null;
-    if (!box) {
-      shiftFrame(0);
-      return;
-    }
-    const { x, y, width, height } = box;
-    if (keyboard) {
-      // Mobile runs at scale 1, so the field's unshifted top is plain arithmetic.
-      const top = win.y + g.detail.y + y;
-      const { top: visibleTop, bottom: visibleBottom } = keyboard.band();
-      shiftFrame(document.activeElement === notesField.element && paneOpen()
-        ? keyboardShift(top, top + height, visibleTop, visibleBottom, KEYBOARD_MARGIN) : 0);
-    }
-    const { a, tx, ty } = detail.view.worldTransform;
-    // The pane's content is masked but the DOM field is not: clip it to the pane when it scrolls past an edge.
-    const clip = { top: Math.max(0, PANE_INSET - y), bottom: Math.max(0, y + height - (g.detail.h - PANE_INSET)) };
-    notesField.place(tx + x * a, ty + y * a, width, height, a, clip);
-  };
-  win.onRender = () => {
-    searchField.setVisible(listShown());
-    const { a, tx, ty } = win.worldTransform;
-    searchField.place(tx + g.search.x * a, ty + g.search.y * a, g.search.w, g.search.h, a);
-  };
-};
 
 /**
  * The profession window: frame, portrait, title, a summary bar, the five profession tabs (the two primary ones set
@@ -268,7 +137,7 @@ export const createPopup = (kit: ArtKit, store: Store, env: PopupEnv, carry?: Po
   }, ticker, g.rows);
   const detail = createDetailPane(kit, g.detail.w, g.detail.h, ticker, {
     onSelectItem: (itemId) => select({ kind: "item", itemId }),
-    onToggleKnown: (_recipe, isKnown) => setKnownDraft(store, isKnown),
+    onToggleKnown: (isKnown) => setKnownDraft(store, isKnown),
     onToggleFavorite: (isFavorite) => setFavoriteDraft(store, isFavorite),
     onEditNote: () => {
       const { selection, detailOpen } = store.get();
@@ -290,7 +159,7 @@ export const createPopup = (kit: ArtKit, store: Store, env: PopupEnv, carry?: Po
   const knownOnlyBox = checkbox(kit, "Known only", TEXT_STYLES.row, (checked) => {
     const { active, knownOnly } = store.get();
     store.set({ knownOnly: toggled(knownOnly, active, checked) });
-  }, store.get().knownOnly.has(store.get().active));
+  });
   // Search is a toggle: open, it reads "Close" and keeps the pressed look.
   const searchButton = button(kit, "Search", g.searchButton.w, () => {
     if (store.get().search === null) {
@@ -301,26 +170,10 @@ export const createPopup = (kit: ArtKit, store: Store, env: PopupEnv, carry?: Po
       store.set({ search: null });
     }
   }, g.searchButton.h);
-  // Collapse All (−), or Expand All (+) once every section of the tab is collapsed: a chip in the section headers' art,
-  // the size of the Known only box. Dimmed and inert while a search opens the sections, or with no sections.
+  // Collapse All, the size of the Known only box. Disabled while a search opens the sections, or with no sections.
   let shownSections: string[] = [];
-  let collapseEnabled = true;
-  const collapseAll = new Container();
-  const collapseHover = piece(kit, "headerHover", g.collapseAll.w, g.collapseAll.h);
-  collapseHover.visible = false;
-  const collapseIcon = iconSprite(kit.icons.minus, g.collapseAll.w / 2, g.collapseAll.h / 2, PALETTE.text.header);
-  collapseAll.addChild(piece(kit, "header", g.collapseAll.w, g.collapseAll.h), collapseHover, collapseIcon);
-  tappable(collapseAll, () => {
-    if (collapseEnabled) {
-      store.set({ collapsed: toggledAll(store.get().collapsed, shownSections) });
-    }
-  });
-  collapseAll.on("pointerover", () => {
-    collapseHover.visible = collapseEnabled;
-  });
-  collapseAll.on("pointerout", () => {
-    collapseHover.visible = false;
-  });
+  const collapseAll = createCollapseAll(kit, g.collapseAll.w, g.collapseAll.h,
+    () => store.set({ collapsed: toggledAll(store.get().collapsed, shownSections) }));
   // In the first row under the search field's slot (search is always open when nothing matches).
   const noMatches = label("No matches.", TEXT_STYLES.muted, g.list.x + (g.list.w - 17) / 2,
     g.search.y + searchInset(g.search) + g.rows.row / 2, 0.5);
@@ -330,12 +183,12 @@ export const createPopup = (kit: ArtKit, store: Store, env: PopupEnv, carry?: Po
   const under = new Container();
   const slider = new Container();
   under.addChild(at(list.view, g.list.x, g.list.y), noMatches, at(knownOnlyBox.view, g.knownOnly.x, g.knownOnly.y),
-    at(searchButton.view, g.searchButton.x, g.searchButton.y), at(collapseAll, g.collapseAll.x, g.collapseAll.y));
+    at(searchButton.view, g.searchButton.x, g.searchButton.y), at(collapseAll.view, g.collapseAll.x, g.collapseAll.y));
   if (mobile) {
     under.addChild(tabs.view, barTrack, barText);
     // A finger-sized target around the small box.
     knownOnlyBox.view.hitArea = new Rectangle(-8, -5, knownOnlyBox.view.width + 16, 30);
-    collapseAll.hitArea = new Rectangle(-8, -5, g.collapseAll.w + 16, 30);
+    collapseAll.view.hitArea = new Rectangle(-8, -5, g.collapseAll.w + 16, 30);
     // The pane slides in from under the frame's right edge; the mask hides it outside the frame.
     slider.addChild(at(detail.view, g.detail.x, g.detail.y));
     const sliderMask = new Graphics().rect(5, FRAME_TITLE_HEIGHT, w - 10, h - FRAME_TITLE_HEIGHT - 5).fill(0xffffff);
@@ -355,15 +208,14 @@ export const createPopup = (kit: ArtKit, store: Store, env: PopupEnv, carry?: Po
 
   // The owner's lock, at the title strip's right end: closed while logged out (a press asks for the key), open while
   // logged in (a press logs out). Logged out, it only shows when the URL asks for it.
-  const lock = iconSprite(kit.icons.lock, w - LOCK_INSET, FRAME_TITLE_HEIGHT / 2 + 1, PALETTE.gold.light);
-  lock.hitArea = new Rectangle(-LOCK_HIT / 2, -LOCK_HIT / 2, LOCK_HIT, LOCK_HIT);
-  win.addChild(tappable(lock, () => {
+  const lock = createLock(kit, w - LOCK_INSET, FRAME_TITLE_HEIGHT / 2 + 1, () => {
     if (store.get().canEdit) {
       owner.logout();
     } else {
       keyDialog.open();
     }
-  }));
+  });
+  win.addChild(lock.view);
   back.view.visible = false;
   if (mobile) {
     const chevron = iconSprite(kit.icons.chevronRight, 13, 11, PALETTE.text.header);
@@ -447,13 +299,7 @@ export const createPopup = (kit: ArtKit, store: Store, env: PopupEnv, carry?: Po
     noMatches.visible = rows.length === 0 && query !== "";
     list.setSelected(selectionKey(state.selection));
     shownSections = sectionIds(rows);
-    collapseIcon.texture = allCollapsed(state.collapsed, shownSections) ? kit.icons.plus : kit.icons.minus;
-    collapseEnabled = query === "" && shownSections.length > 0;
-    collapseAll.alpha = collapseEnabled ? 1 : 0.4;
-    collapseAll.cursor = collapseEnabled ? "pointer" : "default";
-    if (!collapseEnabled) {
-      collapseHover.visible = false;
-    }
+    collapseAll.render(allCollapsed(state.collapsed, shownSections), query === "" && shownSections.length > 0);
   };
 
   /** The portrait, title, summary bar and Known only box of `profession`. */
@@ -501,8 +347,7 @@ export const createPopup = (kit: ArtKit, store: Store, env: PopupEnv, carry?: Po
   const render = (animate: boolean) => {
     const state = store.get();
     tabs.render(state.active);
-    lock.visible = showLock || state.canEdit;
-    lock.texture = state.canEdit ? kit.icons.unlock : kit.icons.lock;
+    lock.render(showLock || state.canEdit, state.canEdit);
     clearChildren(portrait);
     const profession = professionByKey.get(state.active);
     if (profession) {

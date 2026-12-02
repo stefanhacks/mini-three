@@ -10,21 +10,18 @@ const SHADOW = {
   distance: 1,
 };
 
-const display = (size: number, fill: number, extra: TextStyleOptions = {}): TextStyle => new TextStyle({
-  fontFamily: DISPLAY_FONT,
-  fontSize: size,
-  fill,
-  dropShadow: SHADOW,
-  ...extra,
-});
+/** A factory of shadowed text styles in `fontFamily`. */
+const styleIn = (fontFamily: string | string[]) =>
+  (size: number, fill: number, extra: TextStyleOptions = {}): TextStyle => new TextStyle({
+    fontFamily,
+    fontSize: size,
+    fill,
+    dropShadow: SHADOW,
+    ...extra,
+  });
 
-const body = (size: number, fill: number, extra: TextStyleOptions = {}): TextStyle => new TextStyle({
-  fontFamily: BODY_FONT,
-  fontSize: size,
-  fill,
-  dropShadow: SHADOW,
-  ...extra,
-});
+const display = styleIn(DISPLAY_FONT);
+const body = styleIn(BODY_FONT);
 
 /** Shared text styles. Create `Text` only after `loadFonts()` resolves. */
 export const TEXT_STYLES = {

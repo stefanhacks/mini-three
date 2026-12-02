@@ -65,6 +65,7 @@ It then prints a report. These lines are **expected**, but read them for anythin
 - `herbalism without locations`, `fish without locations`: no source knows the place. A new entry here after an update may mean a rule needs a new node name.
 - `rule items that are no kept Herbalism gatherable` and `allow-listed items no kept recipe uses`: hand-written ids no kept recipe needs. Left out on purpose.
 - `rules matching no object with spawns`: should be `none`. A name here means a node was renamed in QuestieDB.
+- `spawn zones without an AreaTable name, skipped`: should be `none`. Herb spawns in a zone the client can't name are left out of "Found in"; a QuestieDB-only zone id belongs in `QUESTIE_ZONE_NAMES`.
 - `dropped N: by a named mob N (no chance known N), world N, by objects or containers only N`: 67 (30), 7 and 3 today. A jump in "no chance known" means the CMaNGOS loot tables stopped matching.
 - `with no known vendor, quest or drop N`: recipe items QuestieDB has no source for (55 today, mostly Forever-only). They show plain "Recipe". A big jump means a Questie file changed format or moved.
 - `recipe vendor zones without an AreaTable name`: should be `none`. QuestieDB gives some instances ids of its own (Blackrock Depths is 1585, not 1584): add a new one to `QUESTIE_ZONE_NAMES` with the client's name. `recipe vendors missing from the NPC table`: should be `none`.
@@ -76,6 +77,8 @@ It then prints a report. These lines are **expected**, but read them for anythin
 - `items with a "Use:" text ...; recipes whose item has none`: transmutes, dyes, oils and a few more. Expected.
 - `reagents whose bag family disagrees`: should be empty.
 - `uncrafted reagents with pet food type fish`: a checklist for `FISHING_ITEMS`. Fish listed here that are not in `FISHING_ITEMS` are either not fished (meat, clams) or missing: check each against `fishing_loot_template` before adding it.
+- `uncrafted reagents assigned to no gatherer, class 7, 12 or 15`: trade goods no tab lists as a gatherable (bought, dropped or from other professions). Read it for a herb or fish that should be a gatherable.
+- `items named after their recipe (no ItemSparse row)` and `items with no name at all (shown as "Item <id>")`: client data gaps; both default to common quality. A `*` marks a gatherable. New ids here after an update are worth a look in the client tables.
 - `warnings`: should be 0.
 
 ## Before committing

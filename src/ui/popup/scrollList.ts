@@ -1,6 +1,7 @@
 import { Container, type FederatedPointerEvent, Graphics, Rectangle, type TextStyle, type Ticker } from "pixi.js";
 import { type ArtKit, PALETTE, TEXT_STYLES, createNineSlice, createStoneOverlay } from "../art";
 import { itemOf } from "../../data/model";
+import { clamp } from "../../math";
 import { at, iconSprite, label, piece, qualityColor, tappable, tinted } from "../widgets";
 import { attachScrollInput, createDragScroll } from "./dragScroll";
 import {
@@ -54,8 +55,8 @@ const qualityRowStyle = (quality: number): TextStyle => {
 const rowKey = (row: ListRow): string => row.kind === "header" ? row.id : row.key;
 
 /**
- * A virtual list: only the rows in view exist as display objects, recycled as the list scrolls, so a profession with
- * 500+ recipes costs the same as one with 20. Scrolls with the wheel, by dragging (and flinging) the content, and
+ * A virtual list: only the rows in view exist as display objects, recycled as the list scrolls, so a long profession
+ * list costs the same as a short one. Scrolls with the wheel, by dragging (and flinging) the content, and
  * by the scrollbar. `metrics` sets the row and header heights (taller on touch screens).
  */
 export const createScrollList = (
@@ -182,7 +183,7 @@ export const createScrollList = (
   };
 
   const render = () => {
-    scroll = Math.min(Math.max(0, scroll), maxScroll());
+    scroll = clamp(scroll, 0, maxScroll());
     const first = firstShown();
     pool.forEach((rowView, i) => {
       const index = first + i;
@@ -256,8 +257,8 @@ export const createScrollList = (
     },
     getPosition: () => {
       const index = firstShown();
-      const height = rows.length > 0 ? rowHeight(rows[index], rows[index + 1], metrics) : 1;
-      return index + (scroll - (tops[index] ?? 0)) / height;
+      const shownHeight = rows.length > 0 ? rowHeight(rows[index], rows[index + 1], metrics) : 1;
+      return index + (scroll - (tops[index] ?? 0)) / shownHeight;
     },
     setPosition: (position) => {
       const index = Math.min(Math.floor(position), rows.length - 1);

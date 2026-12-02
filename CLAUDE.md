@@ -1,6 +1,6 @@
 # WoW: Hantō
 
-Browser game client. Vite + TypeScript + Pixi.js (`pixi.js` is the only runtime dependency).
+Browser game client. Vite + TypeScript + Pixi.js, with one Netlify Function for the owner's notes (`netlify/functions/notes.mts`). `pixi.js` is the only browser runtime dependency; `@netlify/blobs` is used only by the function.
 
 `docs/DATA.md` says how to update the game data (`npm run data`) and how to read its report. Read it before touching `src/data/*.json` or `scripts/`.
 

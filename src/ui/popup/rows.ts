@@ -62,7 +62,7 @@ interface RowFilter {
 const CAMPING = "Camping";
 
 /** Lowercase with accents removed ("Élixir" and "elixir" compare equal), for the search match. */
-export const normalize = (text: string): string => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+const normalize = (text: string): string => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 /**
  * Flattens a profession into list rows: its favourites first (gatherables by name, then recipes in game order; each

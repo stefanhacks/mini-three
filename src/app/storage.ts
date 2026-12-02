@@ -1,6 +1,6 @@
 import type { ProfessionKey } from "../data";
 import { PROFESSION_KEYS } from "../data/keys";
-import { DEFAULT_BACKGROUND } from "../ui/art/backgroundNames";
+import { DEFAULT_BACKGROUND } from "./backgroundNames";
 import { isRecord, strings } from "./entries";
 import type { AppState, Store } from "./store";
 
@@ -9,7 +9,8 @@ const VERSION = 1;
 const SAVE_DELAY = 300;
 
 /**
- * What this browser remembers across a reload: how the visitor last looked at the list. Plain JSON types only; sets
+ * What this browser remembers across a reload: how the list was last looked at (main.ts turns Known only back on for
+ * visitors at each visit). Plain JSON types only; sets
  * become arrays. Notes and Known flags are the owner's and come from the server.
  */
 export interface SavedData {
@@ -50,7 +51,7 @@ export const parse = (raw: string | null, validKeys: ReadonlySet<string>): Saved
   }
 };
 
-export const toSaved = (state: AppState): SavedData => ({
+const toSaved = (state: AppState): SavedData => ({
   active: state.active,
   collapsed: [...state.collapsed],
   knownOnly: [...state.knownOnly],

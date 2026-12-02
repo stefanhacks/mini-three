@@ -16,8 +16,8 @@ export const desktopScale = (width: number, height: number, footprint: Footprint
   (width - DESKTOP_MARGIN * 2) / footprint.width, (height - DESKTOP_MARGIN * 2) / footprint.height);
 
 /**
- * Desktop while the desktop window still fits at 80 % or more, mobile below that. With today's 782 x 596 footprint
- * that means mobile under 650 CSS px wide or 501 tall: every phone in either orientation, but not a tablet or a
+ * Desktop while the desktop window still fits at 80 % or more, mobile below that. With today's 788 x 596 footprint
+ * that means mobile under 655 CSS px wide or 501 tall: every phone in either orientation, but not a tablet or a
  * laptop window.
  */
 export const layoutMode = (width: number, height: number, footprint: Footprint): LayoutMode =>

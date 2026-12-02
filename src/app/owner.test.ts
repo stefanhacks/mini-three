@@ -98,6 +98,30 @@ describe("owner session", () => {
     expect(stale.keys.value()).toBeNull();
   });
 
+  it("keeps a key logged in with while an older kept key was still being checked", async() => {
+    const remote = server();
+    const keys = memoryKeys("an old key");
+    let answerOld = () => {};
+    const gate = new Promise<void>((resolve) => {
+      answerOld = resolve;
+    });
+    // The old key's check answers only after the new login is done.
+    const fetchJson = (async(url: string, init?: RequestInit) => {
+      if (new Headers(init?.headers).get("authorization") === "Bearer an old key") {
+        await gate;
+      }
+      return remote.fetchJson(url, init);
+    }) as typeof fetch;
+    const store = createStore({ ...fromSaved(emptySaved()), shared: "ready" });
+    const owner = createOwner(store, fetchJson, keys);
+    const restoring = owner.restore();
+    expect(await owner.login(KEY)).toBe("ok");
+    answerOld();
+    await restoring;
+    expect(keys.value()).toBe(KEY);
+    expect(store.get().canEdit).toBe(true);
+  });
+
   it("sends a note and a Known flag, and shows what the server holds afterwards", async() => {
     const { store, owner, remote } = setup({ notes: { "item:9": "from another device" }, known: [], favorites: [] });
     await owner.login(KEY);

@@ -1,10 +1,10 @@
-import { type BackgroundVariant, DEFAULT_BACKGROUND } from "../ui/art/backgroundNames";
-import { type SharedChange, readEntries } from "./entries";
+import type { BackgroundVariant } from "./backgroundNames";
+import type { SharedChange } from "./entries";
 import { type SavedChange, saveEdit, withChange } from "./notesEdit";
-import { NOTES_URL } from "./shared";
+import { NOTES_URL, sharedState } from "./shared";
 import type { Store } from "./store";
 
-export const SESSION_URL = "/api/session";
+const SESSION_URL = "/api/session";
 const KEY_STORAGE = "zus-wow:key";
 
 export type LoginResult = "ok" | "wrong" | "unreachable";
@@ -106,10 +106,10 @@ export const createOwner = (store: Store, fetchJson: typeof fetch = fetch, keys 
         body: JSON.stringify(change),
       });
       if (response.ok) {
-        const { notes, known, favorites, background = DEFAULT_BACKGROUND } = readEntries(await response.json());
-        savedBackground = background;
+        const entries = sharedState(await response.json());
+        savedBackground = entries.background;
         if (pending === 1) {
-          store.set({ notes, known: new Set(known), favorites: new Set(favorites), background });
+          store.set(entries);
         }
         return null;
       }
@@ -146,6 +146,10 @@ export const createOwner = (store: Store, fetchJson: typeof fetch = fetch, keys 
         return;
       }
       const result = await check(saved);
+      // A login made while this check was out has kept a newer key: leave it alone.
+      if (keys.get() !== saved) {
+        return;
+      }
       if (result === "ok") {
         allow(saved);
       } else if (result === "wrong") {

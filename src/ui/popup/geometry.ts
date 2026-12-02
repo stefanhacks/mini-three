@@ -24,7 +24,7 @@ const MOBILE_CONTENT_TOP = 42;
 const MOBILE_PORTRAIT_SCALE = 0.66;
 export const MOBILE_BUTTON_HEIGHT = 28;
 /** The Collapse All chip: the size of the Known only checkbox. On mobile, its gap to Search (room for its tap area). */
-export const COLLAPSE_SIZE = 20;
+const COLLAPSE_SIZE = 20;
 const COLLAPSE_GAP = 12;
 /** From this frame width, the summary bar fits between Known only and Search instead of taking its own row. */
 const WIDE_FRAME = 560;

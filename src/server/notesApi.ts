@@ -1,7 +1,7 @@
 import {
   type SharedChange, type SharedEntries, applyChange, isNoteKey, isRecipeKey, isRecord, noteFromDraft,
 } from "../app/entries";
-import { isBackground } from "../ui/art/backgroundNames";
+import { isBackground } from "../app/backgroundNames";
 
 /**
  * Where the shared entries live. `write` stores `entries` only if the stored version is still `version` (null: none

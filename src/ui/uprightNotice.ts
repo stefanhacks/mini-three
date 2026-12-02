@@ -1,5 +1,5 @@
-import { DISPLAY_FONT, PALETTE } from "./art";
-import { font, hex } from "./dom";
+import { PALETTE } from "./art";
+import { displayFont, font, hex } from "./dom";
 
 /**
  * A full-screen DOM notice asking to turn the phone upright, over the canvas and its DOM fields. It starts hidden;
@@ -37,7 +37,7 @@ export const createUprightNotice = (): HTMLDivElement => {
   const title = document.createElement("div");
   title.textContent = "Turn your phone upright";
   Object.assign(title.style, {
-    font: `20px "${DISPLAY_FONT}", serif`,
+    font: displayFont(20),
     color: hex(PALETTE.text.header),
   });
 
