@@ -1,4 +1,5 @@
-import { NineSliceSprite, Rectangle, type Renderer, type Texture, TilingSprite } from "pixi.js";
+import { NineSliceSprite, type Renderer, type Texture, TilingSprite } from "pixi.js";
+import { type Baked, bake } from "./bake";
 import { createDrawContext, createRandom } from "./draw";
 import { ICONS, type IconName } from "./icons";
 import { PIECES, type PieceName, type PieceSpec, type Slice } from "./pieces";
@@ -14,23 +15,21 @@ export interface ArtKit {
   icons: Record<IconName, Texture>;
   /** Seamless speckle texture to lay over panels with a `TilingSprite`. */
   stone: Texture;
+  /** Draws every texture again, after a lost WebGL context emptied them. */
+  redraw: () => void;
 }
 
 const STONE_SIZE = 128;
 
-const bake = (renderer: Renderer, spec: PieceSpec, resolution: number, repeat = false): Texture => {
-  const ctx = createDrawContext();
-  spec.draw(ctx, spec.width, spec.height);
-  const texture = renderer.generateTexture({
-    target: ctx.g,
-    frame: new Rectangle(0, 0, spec.width, spec.height),
-    resolution,
-    antialias: true,
-    textureSourceOptions: repeat ? { addressMode: "repeat" } : undefined,
-  });
-  ctx.dispose();
-  return texture;
-};
+const bakePiece = (renderer: Renderer, spec: PieceSpec, resolution: number, repeat = false): Baked => bake(
+  renderer,
+  { width: spec.width, height: spec.height, resolution, antialias: true, addressMode: repeat ? "repeat" : undefined },
+  () => {
+    const ctx = createDrawContext();
+    spec.draw(ctx, spec.width, spec.height);
+    return { view: ctx.g, dispose: ctx.dispose };
+  },
+);
 
 /** Fine light and dark speckles plus faint blotches; each mark is also drawn wrapped, so the tile has no seam. */
 const stoneTile: PieceSpec = {
@@ -67,17 +66,23 @@ const stoneTile: PieceSpec = {
  */
 export const createArtKit = (renderer: Renderer): ArtKit => {
   const resolution = renderer.resolution;
+  const baked: Baked[] = [];
+  const texture = (spec: PieceSpec, repeat = false): Texture => {
+    const piece = bakePiece(renderer, spec, resolution, repeat);
+    baked.push(piece);
+    return piece.texture;
+  };
   const pieces = Object.fromEntries(Object.entries(PIECES).map(([name, spec]: [string, PieceSpec]) => [
     name,
-    { texture: bake(renderer, spec, resolution), slice: spec.slice },
+    { texture: texture(spec), slice: spec.slice },
   ])) as Record<PieceName, ArtPiece>;
   const icons = Object.fromEntries(Object.entries(ICONS).map(([name, spec]: [string, PieceSpec]) => [
     name,
-    bake(renderer, spec, resolution),
+    texture(spec),
   ])) as Record<IconName, Texture>;
-  const stone = bake(renderer, stoneTile, resolution, true);
+  const stone = texture(stoneTile, true);
 
-  return { pieces, icons, stone };
+  return { pieces, icons, stone, redraw: () => baked.forEach((piece) => piece.redraw()) };
 };
 
 /** A `NineSliceSprite` for a sliced piece, sized in CSS pixels. */
