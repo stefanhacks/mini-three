@@ -1,11 +1,10 @@
 import type { LoginResult } from "../app/owner";
-import { DISPLAY_FONT, PALETTE } from "./art";
-import { FIELD_TEXT_SIZE_MOBILE, font, hex } from "./dom";
+import { PALETTE } from "./art";
+import { FIELD_TEXT_SIZE_MOBILE, displayFont, font, hex } from "./dom";
 
 export interface KeyDialog {
   /** Shows the dialog with an empty field, focused. */
   open: () => void;
-  element: HTMLElement;
 }
 
 const MESSAGES: Record<Exclude<LoginResult, "ok">, string> = {
@@ -18,7 +17,7 @@ const button = (text: string, type: "submit" | "button"): HTMLButtonElement => {
   element.type = type;
   element.textContent = text;
   Object.assign(element.style, {
-    font: `14px "${DISPLAY_FONT}", serif`,
+    font: displayFont(14),
     color: hex(PALETTE.text.header),
     background: hex(type === "submit" ? PALETTE.red.base : PALETTE.stone.raised),
     border: `1px solid ${hex(PALETTE.gold.dark)}`,
@@ -64,7 +63,7 @@ export const createKeyDialog = (login: (key: string) => Promise<LoginResult>): K
 
   const title = document.createElement("div");
   title.textContent = "Teishu Key";
-  Object.assign(title.style, { font: `18px "${DISPLAY_FONT}", serif`, color: hex(PALETTE.text.header) });
+  Object.assign(title.style, { font: displayFont(18), color: hex(PALETTE.text.header) });
 
   // Password managers file a key under a username: a fixed, hidden one.
   const username = document.createElement("input");
@@ -146,6 +145,5 @@ export const createKeyDialog = (login: (key: string) => Promise<LoginResult>): K
       overlay.hidden = false;
       input.focus({ preventScroll: true });
     },
-    element: overlay,
   };
 };

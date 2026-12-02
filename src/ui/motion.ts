@@ -1,3 +1,5 @@
+import { clamp } from "../math";
+
 /** Duration of the mobile detail pane's slide. */
 export const SLIDE_MS = 250;
 /** Time constant of a fling's exponential slowdown: it covers `velocity * MOMENTUM_TAU` px in total. */
@@ -6,8 +8,10 @@ export const MOMENTUM_TAU = 325;
 export const MIN_FLING_SPEED = 0.02;
 /** Only the pointer's last moments before release count towards the fling speed. */
 const VELOCITY_WINDOW = 100;
+/** The most samples a gesture keeps: plenty for `VELOCITY_WINDOW` at any frame rate. */
+const MAX_SAMPLES = 20;
 
-export const easeOutCubic = (t: number): number => 1 - (1 - Math.min(1, Math.max(0, t))) ** 3;
+export const easeOutCubic = (t: number): number => 1 - (1 - clamp(t, 0, 1)) ** 3;
 
 /** The value of an ease-out tween from `from` to `to` after `elapsed` of `duration` ms. */
 export const tweenAt = (from: number, to: number, elapsed: number, duration: number): number =>
@@ -18,6 +22,14 @@ export interface MotionSample {
   time: number;
   value: number;
 }
+
+/** Adds a sample at the current time, dropping the oldest past `MAX_SAMPLES`. */
+export const pushSample = (samples: MotionSample[], value: number) => {
+  samples.push({ time: performance.now(), value });
+  if (samples.length > MAX_SAMPLES) {
+    samples.shift();
+  }
+};
 
 /**
  * Speed at release, in value units per ms, from the samples within the last 100 ms before `now`. Pass a final

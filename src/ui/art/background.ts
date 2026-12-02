@@ -1,5 +1,6 @@
 import { BlurFilter, Container, type FillGradient, Rectangle, type Renderer, Sprite, type Texture } from "pixi.js";
 import { type BackgroundVariant, DEFAULT_BACKGROUND, nextBackground } from "./backgroundNames";
+import { clamp } from "../../math";
 import { type DrawContext, createDrawContext, createRandom, rgba } from "./draw";
 
 export * from "./backgroundNames";
@@ -149,7 +150,7 @@ const duskCoast = (ctx: DrawContext): void => {
   const headland: number[] = [];
   for (let i = 0; i < far.length; i += 2) {
     const x = far[i];
-    const t = Math.min(1, Math.max(0, (x - W * 0.5) / (W * 0.4)));
+    const t = clamp((x - W * 0.5) / (W * 0.4), 0, 1);
     headland.push(x, horizon - (horizon - far[i + 1]) * t);
   }
   fillBelow(ctx, headland, 0x3a1d3e);
@@ -369,8 +370,6 @@ const tusk = (ctx: DrawContext, x: number, baseY: number, height: number, dir: 1
   }
   ctx.g.poly([...left, ...right]).fill(color);
 };
-
-const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
 
 /** A radial fill that fades `color` out to the shape's edge. Make one per colour and reuse it: each is a texture. */
 const softFill = (ctx: DrawContext, color: number): FillGradient =>
@@ -641,7 +640,7 @@ const duneProwl = (ctx: DrawContext): void => {
   // A long dune rising to the left, with weathered stone spires along it.
   const slopeBase = ridge(random, H * 0.68, 16, 0);
   const slope = slopeBase.map((v, i) => (i % 2 === 0 ? v
-    : v - 130 * clamp01((W * 0.5 - slopeBase[i - 1]) / (W * 0.55)) ** 1.4));
+    : v - 130 * clamp((W * 0.5 - slopeBase[i - 1]) / (W * 0.55), 0, 1) ** 1.4));
   dune(ctx, slope, 0xecc496, 0xdcac7e, 4);
   ([[0.14, 110, 1], [0.2, 84, -1], [0.25, 64, 1], [0.3, 40, -1]] as const).forEach(([fx, h, dir]) => {
     tusk(ctx, W * fx, ridgeAt(slope, W * fx) + 6, h, dir, 0xb08470);

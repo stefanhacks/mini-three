@@ -38,24 +38,25 @@ export const strings = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === "string") : [];
 
 /** Notes from untrusted data: bad keys, non-strings and empty texts dropped, long texts cut. */
-export const readNotes = (value: unknown): Record<string, string> => isRecord(value)
+const readNotes = (value: unknown): Record<string, string> => isRecord(value)
   ? Object.fromEntries(Object.entries(value).flatMap(([key, text]): [string, string][] =>
     isNoteKey(key) && typeof text === "string" && text !== "" ? [[key, text.slice(0, MAX_NOTE_LENGTH)]] : []))
   : {};
 
 /** Known flags from untrusted data: recipe keys only, once each. */
-export const readKnown = (value: unknown): string[] => [...new Set(strings(value).filter(isRecipeKey))];
+const readKnown = (value: unknown): string[] => [...new Set(strings(value).filter(isRecipeKey))];
 
 /** Favourites from untrusted data: recipe and item keys only, once each. */
-export const readFavorites = (value: unknown): string[] => [...new Set(strings(value).filter(isNoteKey))];
+const readFavorites = (value: unknown): string[] => [...new Set(strings(value).filter(isNoteKey))];
 
 /** Shared entries from untrusted data (a stored document, a response). Never throws. */
 export const readEntries = (value: unknown): SharedEntries => {
-  const background = isRecord(value) ? value.background : undefined;
+  const record = isRecord(value) ? value : {};
+  const { background } = record;
   return {
-    notes: readNotes(isRecord(value) ? value.notes : undefined),
-    known: readKnown(isRecord(value) ? value.known : undefined),
-    favorites: readFavorites(isRecord(value) ? value.favorites : undefined),
+    notes: readNotes(record.notes),
+    known: readKnown(record.known),
+    favorites: readFavorites(record.favorites),
     ...(isBackground(background) ? { background } : {}),
   };
 };

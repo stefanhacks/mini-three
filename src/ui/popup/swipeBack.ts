@@ -1,5 +1,5 @@
 import type { Container, FederatedPointerEvent } from "pixi.js";
-import { type MotionSample, releaseVelocity } from "../motion";
+import { type MotionSample, pushSample, releaseVelocity } from "../motion";
 
 /** Pointer travel, in px, before a press counts as a swipe or a scroll. */
 const AXIS_THRESHOLD = 10;
@@ -7,7 +7,6 @@ const AXIS_THRESHOLD = 10;
 const CLOSE_SHARE = 0.35;
 /** Released moving right at least this fast (px per ms), the swipe closes the pane however short it was. */
 const CLOSE_SPEED = 0.5;
-const MAX_SAMPLES = 20;
 
 /**
  * Which way a press goes once it moved past the threshold: "x" for a swipe to the right, "y" for anything else
@@ -75,10 +74,7 @@ export const attachSwipeBack = (view: Container, width: number, handlers: SwipeB
       handlers.claim();
     }
     const x = Math.max(0, dx);
-    samples.push({ time: performance.now(), value: x });
-    if (samples.length > MAX_SAMPLES) {
-      samples.shift();
-    }
+    pushSample(samples, x);
     handlers.move(x);
   });
 

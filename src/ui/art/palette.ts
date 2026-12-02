@@ -13,10 +13,9 @@ export const PALETTE = {
   },
   warm: {
     deep: 0x16110b,
-    base: 0x221a11,
     raised: 0x2e2216,
   },
-  /** Rims of inactive secondary tabs and disabled buttons. */
+  /** Rims of inactive secondary tabs, and the dot between tab groups. */
   grey: {
     dark: 0x2e2a26,
     light: 0x5e5850,
@@ -43,14 +42,8 @@ export const PALETTE = {
     body: 0xf4efe4,
     muted: 0x8f877b,
     label: 0xffd100,
-    disabled: 0x6b655c,
     error: 0xff7b63,
     shadow: 0x000000,
-  },
-  skill: {
-    start: 0xb3122a,
-    mid: 0xe0533a,
-    end: 0xf39a5b,
   },
   highlight: {
     hover: 0x9fc4ff,
@@ -68,14 +61,4 @@ export const QUALITY_COLORS: Record<Quality, number> = {
   rare: 0x0070dd,
   epic: 0xa335ee,
   legendary: 0xff8000,
-};
-
-export type Difficulty = "optimal" | "medium" | "easy" | "trivial";
-
-/** Recipe difficulty colours, for the chevron icon next to a recipe name. */
-export const DIFFICULTY_COLORS: Record<Difficulty, number> = {
-  optimal: 0xff8040,
-  medium: 0xffff00,
-  easy: 0x40bf40,
-  trivial: 0x808080,
 };

@@ -50,7 +50,7 @@ export const parse = (raw: string | null, validKeys: ReadonlySet<string>): Saved
   }
 };
 
-export const toSaved = (state: AppState): SavedData => ({
+const toSaved = (state: AppState): SavedData => ({
   active: state.active,
   collapsed: [...state.collapsed],
   knownOnly: [...state.knownOnly],

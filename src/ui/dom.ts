@@ -1,4 +1,4 @@
-import { BODY_FONT, PALETTE } from "./art";
+import { BODY_FONT, DISPLAY_FONT, PALETTE } from "./art";
 
 /** Text size of the DOM fields over the canvas. */
 export const FIELD_TEXT_SIZE = 13;
@@ -17,6 +17,9 @@ const quote = (family: string): string => {
 };
 
 export const font = (size: number): string => `${size}px/${size + 4}px ${BODY_FONT.map(quote).join(", ")}`;
+
+/** The CSS font for DOM text in the display face, falling back to a serif. */
+export const displayFont = (size: number): string => `${size}px "${DISPLAY_FONT}", serif`;
 
 export const isTextField = (target: EventTarget | null): boolean =>
   target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement;

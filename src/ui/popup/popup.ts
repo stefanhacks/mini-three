@@ -3,6 +3,7 @@ import { cancelEdit, setFavoriteDraft, setKnownDraft, startEdit } from "../../ap
 import type { Owner } from "../../app/owner";
 import type { AppState, Store } from "../../app/store";
 import { toggled } from "../../collections";
+import { clamp } from "../../math";
 import type { Profession, ProfessionKey, Recipe } from "../../data";
 import {
   PROFESSION_ICONS, itemOf, locationsOf, professionByKey, recipeKey, recipesByProfession,
@@ -130,7 +131,7 @@ const createSlide = (ticker: Ticker, away: number, apply: (x: number) => void) =
     /** Holds the pane at `offset` while a finger drags it; the next `to` animates from there. */
     drag: (offset: number) => {
       stop();
-      x = Math.min(Math.max(0, offset), away);
+      x = clamp(offset, 0, away);
       apply(x);
     },
     stop,
@@ -268,7 +269,7 @@ export const createPopup = (kit: ArtKit, store: Store, env: PopupEnv, carry?: Po
   }, ticker, g.rows);
   const detail = createDetailPane(kit, g.detail.w, g.detail.h, ticker, {
     onSelectItem: (itemId) => select({ kind: "item", itemId }),
-    onToggleKnown: (_recipe, isKnown) => setKnownDraft(store, isKnown),
+    onToggleKnown: (isKnown) => setKnownDraft(store, isKnown),
     onToggleFavorite: (isFavorite) => setFavoriteDraft(store, isFavorite),
     onEditNote: () => {
       const { selection, detailOpen } = store.get();
@@ -290,7 +291,7 @@ export const createPopup = (kit: ArtKit, store: Store, env: PopupEnv, carry?: Po
   const knownOnlyBox = checkbox(kit, "Known only", TEXT_STYLES.row, (checked) => {
     const { active, knownOnly } = store.get();
     store.set({ knownOnly: toggled(knownOnly, active, checked) });
-  }, store.get().knownOnly.has(store.get().active));
+  });
   // Search is a toggle: open, it reads "Close" and keeps the pressed look.
   const searchButton = button(kit, "Search", g.searchButton.w, () => {
     if (store.get().search === null) {

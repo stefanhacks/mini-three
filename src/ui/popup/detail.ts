@@ -1,5 +1,6 @@
 import { Container, Graphics, Rectangle, type Text, type Ticker } from "pixi.js";
 import type { AppState } from "../../app/store";
+import { clamp } from "../../math";
 import type { Recipe } from "../../data";
 import { itemKey } from "../../data/keys";
 import {
@@ -27,7 +28,7 @@ export interface DetailPane {
    * Rebuilds the pane for `selection`. The scroll offset is kept when the same entry is shown again (a known toggle,
    * a taller textarea), and reset for a new one.
    */
-  show: (selection: Selection, view: DetailView) => void;
+  show: (selection: Selection, info: DetailView) => void;
   /** Where the note text (or the textarea over it) sits right now, in pane coordinates after scrolling, or null. */
   noteBox: () => PaneBox | null;
   /** True while the current press scrolls the content. */
@@ -67,7 +68,7 @@ const NO_NOTE: Record<AppState["shared"], string> = {
 interface DetailHandlers {
   onSelectItem: (itemId: number) => void;
   /** The Known checkbox, shown only while editing: it changes the edit's draft, which Save keeps. */
-  onToggleKnown: (recipe: Recipe, known: boolean) => void;
+  onToggleKnown: (known: boolean) => void;
   /** The favourite star, a toggle only while editing: it changes the edit's draft, which Save keeps. */
   onToggleFavorite: (favorite: boolean) => void;
   /** The Edit button in the pane's bottom-right corner. */
@@ -98,7 +99,7 @@ const STAR_WIDTH = 26;
 /** The star's square tap target while editing. */
 const STAR_HIT = 28;
 /** The note block never shrinks below this. */
-export const NOTE_MIN_HEIGHT = 40;
+const NOTE_MIN_HEIGHT = 40;
 /** The textarea is at least this tall while editing. */
 export const NOTE_EDIT_MIN_HEIGHT = 84;
 /** The tallest the textarea grows in a pane of this height; longer text scrolls inside it. */
@@ -151,7 +152,7 @@ export const createDetailPane = (
   const noteBlockBox = (): PaneBox | null => note;
   const maxScroll = () => Math.max(0, contentHeight - height);
   const scrollTo = (value: number) => {
-    scroll = Math.min(Math.max(0, value), maxScroll());
+    scroll = clamp(value, 0, maxScroll());
     content.y = -Math.round(scroll);
   };
 
@@ -305,8 +306,8 @@ export const createDetailPane = (
     return gridTop + 14 + Math.ceil(recipe.reagents.length / columns) * REAGENT_ROW;
   };
 
-  const showRecipe = (recipe: Recipe, view: DetailView): number => {
-    const { known, favorite, editHeight } = view;
+  const showRecipe = (recipe: Recipe, info: DetailView): number => {
+    const { known, favorite, editHeight } = info;
     const profession = professionByKey.get(recipe.profession);
     const created = recipe.item ? itemOf(recipe.item) : null;
     const editing = editHeight !== null;
@@ -330,11 +331,11 @@ export const createDetailPane = (
     if (editing) {
       // Known sits at the heading's top right, left of the star. Save keeps it.
       const knownBox = checkbox(kit, "Known", TEXT_STYLES.row,
-        (checked) => handlers.onToggleKnown(recipe, checked), known);
+        (checked) => handlers.onToggleKnown(checked), known);
       body.addChild(at(knownBox.view, right - 72, PAD + 2));
     }
 
-    return recipeSource(recipe, known, noteBlock(useBlock(underDivider, created?.use), view) + SECTION_GAP);
+    return recipeSource(recipe, known, noteBlock(useBlock(underDivider, created?.use), info) + SECTION_GAP);
   };
 
   /**
@@ -352,17 +353,17 @@ export const createDetailPane = (
     return top + 14 + list.height + SECTION_GAP;
   };
 
-  const showItem = (itemId: number, view: DetailView): number => {
+  const showItem = (itemId: number, info: DetailView): number => {
     const item = itemOf(itemId);
     const gatherer = gathererOf(itemId);
     const subtitle = gatherer ? `Gathered with ${gatherer.name}` : "Reagent";
     // Only gatherables have a star: a favourite reagent would have no tab's Favorites to show in.
     const underDivider = heading(item.icon, item.quality, item.name, qualityColor(item.quality), subtitle,
-      gatherer ? star(view.favorite, view.editHeight !== null) : 0);
+      gatherer ? star(info.favorite, info.editHeight !== null) : 0);
 
     const users = (recipesUsingItem.get(itemId) ?? []).slice()
       .sort((a, b) => a.profession.localeCompare(b.profession) || a.trivialLow - b.trivialLow);
-    const top = foundIn(itemId, noteBlock(useBlock(underDivider, item.use), view) + SECTION_GAP);
+    const top = foundIn(itemId, noteBlock(useBlock(underDivider, item.use), info) + SECTION_GAP);
     body.addChild(label(`Used in ${users.length} recipe${users.length === 1 ? "" : "s"}:`, TEXT_STYLES.label,
       PAD, top));
     // The pane scrolls, so the whole list is shown.
@@ -381,8 +382,8 @@ export const createDetailPane = (
     noteBox: () => note && { ...note, y: note.y - scroll },
     scrolling: () => drag.dragged(),
     cancelScroll: () => drag.cancel(),
-    show: (selection, view) => {
-      const { editHeight } = view;
+    show: (selection, info) => {
+      const { editHeight } = info;
       body.destroy({ children: true });
       body = new Container();
       content.addChild(body);
@@ -392,13 +393,13 @@ export const createDetailPane = (
         body.addChild(label("Select a recipe or a gatherable.", TEXT_STYLES.muted, width / 2, height / 2, 0.5));
         contentHeight = 0;
       } else {
-        const bottom = selection.kind === "recipe" ? showRecipe(selection.recipe, view)
-          : showItem(selection.itemId, view);
+        const bottom = selection.kind === "recipe" ? showRecipe(selection.recipe, info)
+          : showItem(selection.itemId, info);
         // Room under the content for the corner Edit button, so the last line never hides behind it.
-        contentHeight = bottom + PAD + (editHeight === null && view.canEdit ? EDIT_HEIGHT : 0);
+        contentHeight = bottom + PAD + (editHeight === null && info.canEdit ? EDIT_HEIGHT : 0);
       }
       // Not before the notes arrive: an edit started then would begin from an empty note.
-      edit.view.visible = selection !== null && editHeight === null && view.canEdit && view.notes === "ready";
+      edit.view.visible = selection !== null && editHeight === null && info.canEdit && info.notes === "ready";
       if (key !== shownKey) {
         drag.stop();
         scroll = 0;
@@ -409,7 +410,7 @@ export const createDetailPane = (
         // Keep the whole textarea in view when it fits, else its top.
         const { y, height: boxHeight } = block;
         const bottom = y + boxHeight + PAD;
-        scroll = boxHeight + PAD * 2 > height ? y - PAD : Math.min(Math.max(scroll, bottom - height), y - PAD);
+        scroll = boxHeight + PAD * 2 > height ? y - PAD : clamp(scroll, bottom - height, y - PAD);
       }
       scrollTo(scroll);
     },

@@ -19,7 +19,7 @@ export interface PieceSpec {
 
 const even = (inset: number): Slice => ({ left: inset, top: inset, right: inset, bottom: inset });
 
-const { ink, stone, warm, grey, bronze, gold, red, highlight, skill } = PALETTE;
+const { ink, stone, warm, grey, bronze, gold, red, highlight } = PALETTE;
 
 /** Height of the frame's title strip, measured from the frame's top edge to the bottom of its trim. */
 export const FRAME_TITLE_HEIGHT = 32;
@@ -215,20 +215,6 @@ const barTrack: PieceSpec = {
   },
 };
 
-/** Sits 3px inside `barTrack`; set its width to the progress. */
-const barFill: PieceSpec = {
-  width: 24,
-  height: 12,
-  slice: { left: 3, top: 4, right: 3, bottom: 4 },
-  draw: (ctx, w, h) => {
-    const { g } = ctx;
-    g.rect(0, 0, w, h).fill(ctx.linear([[0, skill.start], [0.6, skill.mid], [1, skill.end]], true));
-    g.rect(0, 0, w, h).fill(ctx.linear([[0, rgba(0xffffff, 0.35)], [0.45, rgba(0xffffff, 0.05)],
-      [0.55, rgba(0x000000, 0.05)], [1, rgba(0x000000, 0.35)]]));
-    g.rect(w - 1, 0, 1, h).fill({ color: 0xffffff, alpha: 0.35 });
-  },
-};
-
 const button = (top: number, bottom: number, rim: [number, number], shine: number): PieceSpec => ({
   width: 64,
   height: 24,
@@ -240,22 +226,6 @@ const button = (top: number, bottom: number, rim: [number, number], shine: numbe
     g.roundRect(2, 2, w - 4, h - 4, 2).fill(ctx.linear([[0, top], [1, bottom]]));
     g.rect(3, 2, w - 6, 1).fill({ color: 0xffffff, alpha: shine });
     g.rect(3, 3, w - 6, (h - 6) / 2).fill({ color: 0xffffff, alpha: shine / 3 });
-  },
-});
-
-const closeButton = (top: number, bottom: number, cross: number): PieceSpec => ({
-  width: 24,
-  height: 24,
-  draw: (ctx, w, h) => {
-    const { g } = ctx;
-    g.roundRect(0, 0, w, h, 5).fill(ink);
-    g.roundRect(1, 1, w - 2, h - 2, 4).fill(ctx.linear([[0, gold.light], [1, gold.dark]]));
-    g.roundRect(3, 3, w - 6, h - 6, 3).fill(ctx.linear([[0, top], [1, bottom]]));
-    g.rect(4, 3, w - 8, 1).fill({ color: 0xffffff, alpha: 0.25 });
-    const a = 8;
-    const b = w - 8;
-    g.moveTo(a, a).lineTo(b, b).moveTo(b, a).lineTo(a, b).stroke({ width: 4, color: ink, cap: "round" });
-    g.moveTo(a, a).lineTo(b, b).moveTo(b, a).lineTo(a, b).stroke({ width: 2, color: cross, cap: "round" });
   },
 });
 
@@ -283,16 +253,15 @@ const scrollThumb: PieceSpec = {
   },
 };
 
-const field = (border: number, glow: number): PieceSpec => ({
+/** The frame of a focused DOM field (the notes textarea), drawn under it. */
+const fieldFocus = (border: number, glow: number): PieceSpec => ({
   width: 48,
   height: 24,
   slice: even(6),
   draw: ({ g }, w, h) => {
     g.roundRect(0, 0, w, h, 3).fill(border);
     g.roundRect(1, 1, w - 2, h - 2, 2).fill(ink);
-    if (glow) {
-      g.roundRect(1, 1, w - 2, h - 2, 2).stroke({ width: 2, color: glow, alpha: 0.25, alignment: 1 });
-    }
+    g.roundRect(1, 1, w - 2, h - 2, 2).stroke({ width: 2, color: glow, alpha: 0.25, alignment: 1 });
     g.rect(2, 1, w - 4, 1).fill({ color: 0x000000, alpha: 0.9 });
     g.rect(2, 2, w - 4, 1).fill({ color: 0x000000, alpha: 0.5 });
   },
@@ -360,18 +329,12 @@ export const PIECES = {
   tabActive: sideTab(true),
   tabPrimary: sideTab(false, true),
   barTrack,
-  barFill,
   button: button(red.light, red.dark, [gold.light, gold.dark], 0.18),
   buttonHover: button(0xd0402a, red.base, [gold.bright, gold.base], 0.28),
   buttonDown: button(red.dark, red.base, [gold.dark, gold.light], 0.05),
-  buttonDisabled: button(0x3a3632, 0x1c1a18, [grey.light, grey.dark], 0.08),
-  closeButton: closeButton(red.light, red.dark, gold.bright),
-  closeButtonHover: closeButton(0xd0402a, red.base, 0xffffff),
-  closeButtonDown: closeButton(red.dark, red.base, gold.light),
   scrollTrack,
   scrollThumb,
-  field: field(0x4d463c, 0),
-  fieldFocus: field(gold.dark, gold.light),
+  fieldFocus: fieldFocus(gold.dark, gold.light),
   checkbox: checkbox(bronze.light),
   checkboxHover: checkbox(gold.light),
   divider,

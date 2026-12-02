@@ -42,10 +42,6 @@ export const ICONS = {
   minus: outlined((g) => g.moveTo(3.5, 8).lineTo(12.5, 8), 2.5),
   plus: outlined((g) => g.moveTo(3.5, 8).lineTo(12.5, 8).moveTo(8, 3.5).lineTo(8, 12.5), 2.5),
   check: outlined((g) => g.moveTo(3.5, 8.5).lineTo(6.5, 11.5).lineTo(12.5, 4.5), 2.5),
-  search: outlined((g) => g.circle(6.5, 6.5, 3.5).moveTo(9.2, 9.2).lineTo(12.5, 12.5), 1.75),
-  /** Double chevron shown before a recipe name, tinted with a `DIFFICULTY_COLORS` entry. */
-  difficulty: outlined((g) => g.moveTo(4, 8).lineTo(8, 4.5).lineTo(12, 8)
-    .moveTo(4, 12.5).lineTo(8, 9).lineTo(12, 12.5)),
   lock: padlock(false),
   unlock: padlock(true),
   star: {

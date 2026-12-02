@@ -14,9 +14,6 @@ export interface ArtKit {
   icons: Record<IconName, Texture>;
   /** Seamless speckle texture to lay over panels with a `TilingSprite`. */
   stone: Texture;
-  /** Resolution the textures were baked at. */
-  resolution: number;
-  destroy: () => void;
 }
 
 const STONE_SIZE = 128;
@@ -80,17 +77,7 @@ export const createArtKit = (renderer: Renderer): ArtKit => {
   ])) as Record<IconName, Texture>;
   const stone = bake(renderer, stoneTile, resolution, true);
 
-  return {
-    pieces,
-    icons,
-    stone,
-    resolution,
-    destroy: () => {
-      Object.values(pieces).forEach((piece) => piece.texture.destroy(true));
-      Object.values(icons).forEach((texture) => texture.destroy(true));
-      stone.destroy(true);
-    },
-  };
+  return { pieces, icons, stone };
 };
 
 /** A `NineSliceSprite` for a sliced piece, sized in CSS pixels. */
