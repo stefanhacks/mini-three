@@ -97,4 +97,19 @@ export const attachSwipeBack = (view: Container, width: number, handlers: SwipeB
   };
   view.on("pointerup", release);
   view.on("pointerupoutside", release);
+
+  // Pixi never reports a touch the browser takes over (an edge swipe, a call): without this, the stale press would
+  // turn every later one away.
+  const cancel = (event: PointerEvent) => {
+    if (!press || event.pointerId !== press.id) {
+      return;
+    }
+    if (press.axis === "x") {
+      view.interactiveChildren = true;
+      handlers.end(false);
+    }
+    press = null;
+  };
+  window.addEventListener("pointercancel", cancel);
+  view.on("destroyed", () => window.removeEventListener("pointercancel", cancel));
 };

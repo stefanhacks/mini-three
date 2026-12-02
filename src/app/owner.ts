@@ -146,6 +146,10 @@ export const createOwner = (store: Store, fetchJson: typeof fetch = fetch, keys 
         return;
       }
       const result = await check(saved);
+      // A login made while this check was out has kept a newer key: leave it alone.
+      if (keys.get() !== saved) {
+        return;
+      }
       if (result === "ok") {
         allow(saved);
       } else if (result === "wrong") {

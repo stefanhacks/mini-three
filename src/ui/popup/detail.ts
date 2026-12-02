@@ -397,7 +397,8 @@ export const createDetailPane = (
         // Room under the content for the corner Edit button, so the last line never hides behind it.
         contentHeight = bottom + PAD + (editHeight === null && view.canEdit ? EDIT_HEIGHT : 0);
       }
-      edit.view.visible = selection !== null && editHeight === null && view.canEdit;
+      // Not before the notes arrive: an edit started then would begin from an empty note.
+      edit.view.visible = selection !== null && editHeight === null && view.canEdit && view.notes === "ready";
       if (key !== shownKey) {
         drag.stop();
         scroll = 0;

@@ -23,12 +23,13 @@ export const editStillValid = (state: AppState, selectedKey: string | null): boo
   state.editing !== null && state.editing.key === selectedKey && state.detailOpen && state.canEdit;
 
 /**
- * Starts editing `key`, if the owner is logged in. `isRecipe` adds the known flag to the draft, since only recipes
- * have one.
+ * Starts editing `key`, if the owner is logged in and the shared entries have loaded: a draft started before then
+ * would hold an empty note, and saving it would erase the server's. `isRecipe` adds the known flag to the draft, since
+ * only recipes have one.
  */
 export const startEdit = (store: Store, key: string, isRecipe: boolean) => {
-  const { notes, known, favorites, canEdit } = store.get();
-  if (!canEdit) {
+  const { notes, known, favorites, canEdit, shared } = store.get();
+  if (!canEdit || shared !== "ready") {
     return;
   }
   store.set({

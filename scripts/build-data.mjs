@@ -467,7 +467,7 @@ const buildRecipes = (tables, professions, learning, warnings) => {
     recipes.push(recipe);
   }
   learning.checkByHand();
-  return recipes.sort((a, b) => a.id - b.id || a.profession.localeCompare(b.profession));
+  return recipes.sort((a, b) => a.id - b.id || a.profession.localeCompare(b.profession, "en"));
 };
 
 // Drops recipes with no category, in an excluded category or learnable above MAX_LEARN_SKILL, and reports them.

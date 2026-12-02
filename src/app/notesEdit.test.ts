@@ -6,6 +6,9 @@ import {
 import { createStore } from "./store";
 import { emptySaved, fromSaved } from "./storage";
 
+/** The owner, logged in, once the shared entries have loaded. */
+const owner = () => ({ ...fromSaved(emptySaved()), canEdit: true, shared: "ready" as const });
+
 describe("notes editing", () => {
   it("saves the trimmed draft, within the length limit", () => {
     expect(noteFromDraft("  buy vials \n")).toBe("buy vials");
@@ -13,7 +16,7 @@ describe("notes editing", () => {
   });
 
   it("saves only what changed, each with the change that undoes it", () => {
-    const store = createStore({ ...fromSaved(emptySaved()), canEdit: true, notes: { "alchemy:7": "old" } });
+    const store = createStore({ ...owner(), notes: { "alchemy:7": "old" } });
     startEdit(store, "alchemy:7", true);
     setDraft(store, "alchemy:7", " old ");
     expect(saveEdit(store)).toEqual([]);
@@ -39,14 +42,24 @@ describe("notes editing", () => {
     expect(editStillValid({ ...base, canEdit: false }, "item:1")).toBe(false);
   });
 
-  it("starts no edit unless the owner is logged in", () => {
+  it("starts no edit unless the owner is logged in and the notes have loaded", () => {
     const store = createStore(fromSaved(emptySaved()));
     startEdit(store, "item:1", false);
     expect(store.get().editing).toBeNull();
+    // Before the notes arrive the draft would start empty, and saving it would erase the server's note.
+    store.set({ canEdit: true });
+    startEdit(store, "item:1", false);
+    expect(store.get().editing).toBeNull();
+    store.set({ shared: "failed" });
+    startEdit(store, "item:1", false);
+    expect(store.get().editing).toBeNull();
+    store.set({ shared: "ready" });
+    startEdit(store, "item:1", false);
+    expect(store.get().editing?.key).toBe("item:1");
   });
 
   it("applies the known flag with the note on Save, and drops both on Cancel", () => {
-    const store = createStore({ ...fromSaved(emptySaved()), canEdit: true });
+    const store = createStore(owner());
     startEdit(store, "alchemy:7837", true);
     setKnownDraft(store, true);
     expect(store.get().known.has("alchemy:7837")).toBe(false);
@@ -60,7 +73,7 @@ describe("notes editing", () => {
   });
 
   it("saves a favourite flag on items and recipes, undone by its opposite, and drops it on Cancel", () => {
-    const store = createStore({ ...fromSaved(emptySaved()), canEdit: true, favorites: new Set(["alchemy:7"]) });
+    const store = createStore({ ...owner(), favorites: new Set(["alchemy:7"]) });
     startEdit(store, "item:2", false);
     setFavoriteDraft(store, true);
     cancelEdit(store);

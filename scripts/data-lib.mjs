@@ -84,7 +84,7 @@ export const addTo = (map, key, amount) => map.set(key, (map.get(key) ?? 0) + am
 
 // The keys of [key, value] pairs, highest value first, ties by key (names: localeCompare).
 export const keysByValueDesc = (entries) => [...entries]
-  .sort(([nameA, valueA], [nameB, valueB]) => valueB - valueA || nameA.localeCompare(nameB))
+  .sort(([nameA, valueA], [nameB, valueB]) => valueB - valueA || nameA.localeCompare(nameB, "en"))
   .map(([name]) => name);
 
 // Item.ClassID 7 (Trade Goods) subclass 9 is herbs, the only gatherable kind the item tables can tell apart.
@@ -490,7 +490,7 @@ export const recipeItemSources = (itemsByRecipe, { items, npcs, quests, dropChan
       }
       return name ? [{ name, count: counts.get(zone) ?? 0 }] : [];
     });
-    return named.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))[0]?.name;
+    return named.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "en"))[0]?.name;
   };
 
   /**
@@ -560,7 +560,7 @@ export const recipeItemSources = (itemsByRecipe, { items, npcs, quests, dropChan
     for (const side of RECIPE_SIDES) {
       const places = [...zones[side]]
         .filter((zone) => !zones[side].has(capitals.get(zone)))
-        .sort((a, b) => a.localeCompare(b));
+        .sort((a, b) => a.localeCompare(b, "en"));
       if (questSides.has(side)) {
         places.push(QUEST_PLACE);
       }

@@ -199,7 +199,9 @@ app.stage.on("pointertap", (event) => {
   }
 });
 window.addEventListener("keydown", (event) => {
-  if (event.key.toLowerCase() === "b" && !isTextField(event.target)) {
+  // Not a held key (one save per repeat) or a shortcut such as Ctrl+B: each cycle changes the scene for everyone.
+  const plain = !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey;
+  if (plain && event.key.toLowerCase() === "b" && !isTextField(event.target)) {
     cycleBackground();
   } else if (event.key === "Escape" && !event.isComposing && !(event.target instanceof HTMLTextAreaElement)
     && store.get().search !== null) {
